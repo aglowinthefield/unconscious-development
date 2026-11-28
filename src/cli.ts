@@ -19,7 +19,7 @@ import {
 import { taskFromIssue, tasksFromPlan } from "./tasks.ts";
 import { githubTracker, LABELS, repoFromRemote } from "./tracker/github.ts";
 import { STATES, stateOf, type Issue, type Tracker } from "./tracker/tracker.ts";
-import { aliceRunner, aliceTaskLines } from "./runner/alice.ts";
+import { topiaryRunner, topiaryTaskLines } from "./runner/topiary.ts";
 import { sessionRunner } from "./runner/session.ts";
 import type { Runner, TaskInput } from "./runner/runner.ts";
 import { gather, isTransient, mainLine, nowDir, projectPages, renderOwned, statusPage } from "./status.ts";
@@ -55,23 +55,20 @@ const onPath = (cmd: string) => {
   }
 };
 
-// The Alice CLI: ALICE_CLI, else `alice` on the path, else the pre-rename `bakery-cli`.
-// BAKERY_CLI is read too until the rename's one-release grace ends.
-function aliceCli(): string | undefined {
-  const set = process.env.ALICE_CLI || process.env.BAKERY_CLI;
+// The Topiary CLI: TOPIARY_CLI, else `topiary` on the path.
+function topiaryCli(): string | undefined {
+  const set = process.env.TOPIARY_CLI;
   if (set) return set;
-  if (onPath("alice")) return "alice";
-  if (onPath("bakery-cli")) return "bakery-cli";
+  if (onPath("topiary")) return "topiary";
   return undefined;
 }
 
 function pickRunner(name: string | undefined, root: string, board?: string): Runner {
-  const cli = aliceCli();
-  // "bakery" is the runner's old name, kept as an alias for one release.
-  const chosen = name === "bakery" ? "alice" : (name ?? (cli ? "alice" : "session"));
-  if (chosen === "alice") return aliceRunner({ cwd: root, board, cli: cli ?? "alice" });
+  const cli = topiaryCli();
+  const chosen = name ?? (cli ? "topiary" : "session");
+  if (chosen === "topiary") return topiaryRunner({ cwd: root, board, cli: cli ?? "topiary" });
   if (chosen === "session") return sessionRunner();
-  throw new Refusal(`unknown runner "${chosen}"; use alice or session`);
+  throw new Refusal(`unknown runner "${chosen}"; use topiary or session`);
 }
 
 function specToTasks(root: string, tracker: Tracker, issue: Issue, runner: Runner, dryRun: boolean): TaskInput[] {
@@ -329,13 +326,13 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (command === "next") {
-    // The same sections as a Now page, from GitHub and this checkout, plus Alice's task cards.
+    // The same sections as a Now page, from GitHub and this checkout, plus Topiary's task cards.
     const s = gather({ repo: values.repo ?? repoFromRemote(root), path: root });
     const owned = renderOwned(s);
-    const cli = aliceCli();
+    const cli = topiaryCli();
     if (cli)
-      owned["Alice"] = aliceTaskLines({ cwd: root, board: values.board, cli }).join("\n") || "No task cards open.";
-    for (const heading of ["Waiting on you", "Stuck", "In flight", "Ready", "Alice"])
+      owned["Topiary"] = topiaryTaskLines({ cwd: root, board: values.board, cli }).join("\n") || "No task cards open.";
+    for (const heading of ["Waiting on you", "Stuck", "In flight", "Ready", "Topiary"])
       if (owned[heading]) console.log(`## ${heading}\n\n${owned[heading]}\n`);
     console.log(mainLine(s));
     for (const l of s.limits) if (!(cli && l.startsWith("Runner tasks"))) console.log(`- ${l}`);

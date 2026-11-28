@@ -9,11 +9,11 @@ UD is the method: Personas, specs, plans, tasks, and review against the criteria
 
 | Tool | Job | Depends on |
 |---|---|---|
-| Alice | Runs agents. One card per task in its own worktree, a review gate, and the cost of each run. | Impression, optionally |
+| Topiary | Runs agents. One card per task in its own worktree, a review gate, and the cost of each run. | Impression, optionally |
 | Impression | Remembers. Preferences, history, gotchas, and facts that span repos. | Nothing |
-| UD | The method. Specs and criteria in the repo, tasks to PRs, and review against the criteria. | Alice and Impression, both optionally |
+| UD | The method. Specs and criteria in the repo, tasks to PRs, and review against the criteria. | Topiary and Impression, both optionally |
 
-Alice never learns UD's concepts. To Alice, a task key like `gh-42/t1` is an opaque `--key`, and Alice writes it into the footer of every PR it opens.
+Topiary never learns UD's concepts. To Topiary, a task key like `gh-42/t1` is an opaque `--key`, and Topiary writes it into the footer of every PR it opens.
 
 ## Where state lives
 
@@ -27,7 +27,7 @@ UD reaches the tracker only through `src/tracker/`. GitHub is the only tracker s
 
 A task is done when a merged PR names its key, or when its box in the plan is ticked. `task-merged` reads that to finish the issue.
 
-The runner's state is progress up to the PR, never the answer to "is it done?". Each runner reports stage its own way: Alice through `alice --json`, and a `/build` session through its branch.
+The runner's state is progress up to the PR, never the answer to "is it done?". Each runner reports stage its own way: Topiary through `topiary --json`, and a `/build` session through its branch.
 
 ## Rules and memories
 
@@ -35,12 +35,12 @@ The runner's state is progress up to the PR, never the answer to "is it done?". 
 - How to run or build something goes in `AGENTS.md`.
 - Preferences, history, gotchas, and facts that span repos live in Impression. A memory that reads like an invariant becomes a proposed invariant in the Persona.
 
-Alice sets `IMPRESSION_SESSION` on every Pi process it starts. Card runs get `read`, so they get memories but never upload their transcripts. Reviewers get `off`, so they judge from the card, the diff, and the repo alone.
+Topiary sets `IMPRESSION_SESSION` on every Pi process it starts. Card runs get `read`, so they get memories but never upload their transcripts. Reviewers get `off`, so they judge from the card, the diff, and the repo alone.
 
 ## Runners and review
 
-- `spec-to-tasks` creates Alice cards when Alice is installed. `/build` claims the task's card before it starts, and refuses when the card is already running.
-- On Alice, Alice's reviewer is the only gate. The task body carries the criteria and invariants, and the review model comes from a different model family than the author's.
+- `spec-to-tasks` creates Topiary cards when Topiary is installed. `/build` claims the task's card before it starts, and refuses when the card is already running.
+- On Topiary, Topiary's reviewer is the only gate. The task body carries the criteria and invariants, and the review model comes from a different model family than the author's.
 - `/build` runs the Creator, the Shadow, and the Trickster in one session.
 
 ## Parked

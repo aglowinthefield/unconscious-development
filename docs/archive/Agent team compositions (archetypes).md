@@ -58,7 +58,7 @@ Ticket: silk-remix #412, "Bulk archive from the orders list", labelled `domain:o
 2. Approval. Self. You read the page and say yes to #412. First authorization point.
 3. Spec. Self and Ruler, together. Interactive session on `spec/412`. The Ruler wears `docs/domains/orders/CHARTER.md`. It sends an Explorer for the facts (where the list query lives, how single archive works, whether a soft-delete flag exists; paths and lines back). It sends a Sage for the shape (client loop, one mutation, or background job; recommends one, with a reason). You argue with the Ruler, pick the mutation, and the Ruler writes `docs/specs/412-bulk-archive.md` with acceptance criteria and a setup note. PR opened, `check-spec` passes, you merge, label flips to `ready-for-agent`.
 4. Cards. Magician. `spec-to-cards` turns the spec into cards. One task, one Creator card; the body names the charter path and the criteria. Option A inside.
-5. Making. Creator with Shadow. Bakery starts a session in a fresh worktree. The Creator reads the charter, implements the mutation and the list button, runs tests. Before reporting, it summons a Shadow with the criteria copied from the card body. The Shadow returns `criteria: [{id, verdict, evidence}]`: the 500-id limit is `met`, the audit-log criterion is `met`, "list shows 20 after archiving 30" is `needs-run`. The Creator reports with that array attached. Card moves to Review.
+5. Making. Creator with Shadow. Topiary starts a session in a fresh worktree. The Creator reads the charter, implements the mutation and the list button, runs tests. Before reporting, it summons a Shadow with the criteria copied from the card body. The Shadow returns `criteria: [{id, verdict, evidence}]`: the 500-id limit is `met`, the audit-log criterion is `met`, "list shows 20 after archiving 30" is `needs-run`. The Creator reports with that array attached. Card moves to Review.
 6. Verifying. Trickster. Because one criterion is `needs-run`, a dependent card gets that criterion and the setup note: seed 50 orders, archive 30, assert the list shows 20. Pass or fail, nothing else. Had every criterion been `met`, this step would not exist.
 7. Approval. Self. One diff, a verdict array, a verify result. Approve, merge. Second and last authorization point.
 
@@ -94,7 +94,7 @@ Triage -> Ready -> Running -> Review -> Done
                (one agent session)  (Self, or unattended review)
 ```
 
-Constraints from Bakery: one card is one agent session in one worktree; a finished run reaches Review only; retry continues the same session; dependencies cut the next worktree from a `main` holding the earlier card; card runs see only the repo's `AGENTS.md` and the global one, so the Persona must be named in the card body.
+Constraints from Topiary: one card is one agent session in one worktree; a finished run reaches Review only; retry continues the same session; dependencies cut the next worktree from a `main` holding the earlier card; card runs see only the repo's `AGENTS.md` and the global one, so the Persona must be named in the card body.
 
 ## Option A: Creator with its Shadow
 
@@ -115,7 +115,7 @@ Build-order step 2 with nothing new.
 
 ## Option B: the Ruler's court
 
-The card names the charter. A Ruler reads it, decides whether the task is within Q34 limits and does it, otherwise sends an Explorer for unknowns, a Creator for the change, and a Shadow for the verdict. Bakery already stops the Ruler from pushing.
+The card names the charter. A Ruler reads it, decides whether the task is within Q34 limits and does it, otherwise sends an Explorer for unknowns, a Creator for the change, and a Shadow for the verdict. Topiary already stops the Ruler from pushing.
 
 ```
 card -> Ruler -> Explorer (optional)
@@ -140,9 +140,9 @@ Each archetype gets its own card, chained with `depend`. `spec-to-cards` emits a
 Explorer card -> Creator card -> Trickster card -> Review
 ```
 
-Boundaries used: write permission and output contract, enforced by Bakery rather than by prompt. Each stage has its own worktree, transcript, and cost line.
+Boundaries used: write permission and output contract, enforced by Topiary rather than by prompt. Each stage has its own worktree, transcript, and cost line.
 
-Fits when: you want each stage as a reviewable diff, or stages run on different machines (mochi for the device verify). Needs no interactive session at all; it is the one option that is Bakery only.
+Fits when: you want each stage as a reviewable diff, or stages run on different machines (mochi for the device verify). Needs no interactive session at all; it is the one option that is Topiary only.
 
 Risk: three Review stops per task unless unattended review passes the read-only cards. Retry continues the same session, so a bounced Creator card does not re-run the Explorer; its notes must live in the repo.
 
@@ -150,7 +150,7 @@ The only option where the Trickster exists at all. A `needs-run` verdict is hono
 
 ## Option D: the Magician and the Self
 
-The Magician is a resumed agent session, never a card. Where it runs is not part of the design: a resumed session in a terminal, a herdr tab, a headless cron on mochi that appends a proposal to the vault page, or later a Bakery colleague room. The contract is the session's inputs and the vault page it writes, not the window it lives in. It reads `PROJECT.md` and the `Now/` pages, proposes a batch, and after the Self approves, runs `spec-to-cards`. Each card runs as Option A. There is no Ruler; specialisation lives in the charter and the spec.
+The Magician is a resumed agent session, never a card. Where it runs is not part of the design: a resumed session in a terminal, a herdr tab, a headless cron on mochi that appends a proposal to the vault page, or later a Topiary colleague room. The contract is the session's inputs and the vault page it writes, not the window it lives in. It reads `PROJECT.md` and the `Now/` pages, proposes a batch, and after the Self approves, runs `spec-to-cards`. Each card runs as Option A. There is no Ruler; specialisation lives in the charter and the spec.
 
 ```
 Magician (tab) -> Self approves -> spec-to-cards -> [Creator + Shadow] x N

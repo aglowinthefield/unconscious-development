@@ -14,7 +14,7 @@ Some context:
 
 - I'm a CTO of a very small company so I manage lots of different moving parts
 - I do a lot of context switching depending on what the priority is day-to-day but I don't want to lose track of everything.
-- I try to main Bakery and pi in herdr for kanban and agentic development
+- I try to main Topiary and pi in herdr for kanban and agentic development
 - I want to start adopting spec driven development but I'm not super familiar with it. I like the promises of it.
 - I work on other projects aside from Silk (my work), so I want agent archetypes / profiles to be usable in the abstract
     - At the same time, I want to make sure I can provision distinct specialists that can delegate work down while understanding the context of their domain
@@ -32,10 +32,10 @@ Grilling it is. One pass over your setup first so I'm not asking things I can lo
 
 A. A pi `acp_delegate` role (a prompt + tool allowlist + model, runs as a sub-process)
 B. A pi skill (a SKILL.md that any session loads on trigger)
-C. A Bakery card template / herdr workspace preset (a *place* a run happens, with its own cwd and worktree)
-D. A layered combo: skill = the knowledge, delegate role = the worker that loads it, Bakery/herdr = where it runs
+C. A Topiary card template / herdr workspace preset (a *place* a run happens, with its own cwd and worktree)
+D. A layered combo: skill = the knowledge, delegate role = the worker that loads it, Topiary/herdr = where it runs
 
-➡️ D. Skills are the only artifact that's portable across projects and across harnesses; delegate roles are how one session fans work out; Bakery/herdr are scheduling. Treating any single one as "the agent" collapses two of the three.
+➡️ D. Skills are the only artifact that's portable across projects and across harnesses; delegate roles are how one session fans work out; Topiary/herdr are scheduling. Treating any single one as "the agent" collapses two of the three.
 
 
 ### Q2
@@ -66,12 +66,12 @@ D. A then graduate to B once you have ~10 specs and know which capabilities are 
 
 **Where does "not losing track" live — one source of truth for state across projects?**
 
-A. Linear (Silk) + per-project equivalent, Bakery mirrors it
-B. Bakery boards are the truth; Linear is downstream
-C. Obsidian vault: one `Now.md`-style page per project, agents update it, Linear/Bakery hold tickets but not priority
-D. Things for personal priority across projects, Linear/Bakery for work items underneath
+A. Linear (Silk) + per-project equivalent, Topiary mirrors it
+B. Topiary boards are the truth; Linear is downstream
+C. Obsidian vault: one `Now.md`-style page per project, agents update it, Linear/Topiary hold tickets but not priority
+D. Things for personal priority across projects, Linear/Topiary for work items underneath
 
-➡️ C for cross-project priority, A for work items. Linear can't see your non-Silk projects, Bakery is a queue not a memory, Things has no agent write path that's reviewable. A vault page per project that a "briefing" agent reads and rewrites is the only place all your contexts can meet, and you already route reports there.
+➡️ C for cross-project priority, A for work items. Linear can't see your non-Silk projects, Topiary is a queue not a memory, Things has no agent write path that's reviewable. A vault page per project that a "briefing" agent reads and rewrites is the only place all your contexts can meet, and you already route reports there.
 
 
 ### Q5
@@ -102,7 +102,7 @@ D. Domain leads that delegate to role archetypes (lead owns context, archetypes 
 
 **What does the context switch itself look like?** When you turn to Silk after a day on another project, what should greet you?
 
-A. Nothing automated; you read Linear/Bakery
+A. Nothing automated; you read Linear/Topiary
 B. A briefing agent produces a short "state of the project" (open PRs + CI state, cards in flight, blocked items, decisions awaiting you) on demand
 C. B, plus it runs on a schedule and writes to the vault page from Q4
 D. B, plus it drafts the next batch of cards for Q5's approval
@@ -116,12 +116,12 @@ D. B, plus it drafts the next batch of cards for Q5's approval
 
 A. Just you, on this machine; anything in `~/.pi`/`~/.agents` is fine
 B. You across machines (herdr `--remote`, the rig Mac mini): must be chezmoi-managed or in-repo
-C. Future Silk hires too: Silk-specific parts must live in `silk-remix` and run under T3/Bakery, not your dotfiles
+C. Future Silk hires too: Silk-specific parts must live in `silk-remix` and run under T3/Topiary, not your dotfiles
 D. B now, C-ready: archetypes in dotfiles, domain briefs and leads in-repo
 
 ➡️ D. The repo already has the slot (`docs/agents/`, `.agents/skills/`); putting domain knowledge in your dotfiles would make the second engineer start from zero, and the AGENTS.md says that hire is a week-1 question.
 
-Answer with letters (or push back) and I'll open the next frontier: artifact shapes, the first three domains to brief, the Bakery card contract, and how a spec gets judged done.
+Answer with letters (or push back) and I'll open the next frontier: artifact shapes, the first three domains to brief, the Topiary card contract, and how a spec gets judged done.
 
 
 ## Tom
@@ -138,28 +138,28 @@ Answer with letters (or push back) and I'll open the next frontier: artifact sha
 
 ## Agent
 
-Settled: layered agents, archetype + domain brief + invariants, issue-as-spec, vault page per project, chief of staff proposes / you approve, domain leads dispatch archetypes, on-demand briefing, archetypes in dotfiles and domain material in-repo. Facts I pulled before this round: Bakery (yours, `~/code/bakery`) has a CLI with `create --key` (idempotent), `depend`, `ready`/`triage`/`start`, `runs` (per-card token cost) and `pickup --budget USD`, so the card is already a spend-bounded unit of work with dependencies. Silk has `docs/agent-map/` split into 15 areas and `docs/agents/domain.md` pointing at a `CONTEXT.md` + ADRs that the domain-modeling skill creates. Round 2:
+Settled: layered agents, archetype + domain brief + invariants, issue-as-spec, vault page per project, chief of staff proposes / you approve, domain leads dispatch archetypes, on-demand briefing, archetypes in dotfiles and domain material in-repo. Facts I pulled before this round: Topiary (yours, `~/code/topiary`) has a CLI with `create --key` (idempotent), `depend`, `ready`/`triage`/`start`, `runs` (per-card token cost) and `pickup --budget USD`, so the card is already a spend-bounded unit of work with dependencies. Silk has `docs/agent-map/` split into 15 areas and `docs/agents/domain.md` pointing at a `CONTEXT.md` + ADRs that the domain-modeling skill creates. Round 2:
 
 ### Q9
 
-**Tracker, given you're Linear's only user.** Bakery cards already carry title, body, key, priority, deps and cost. Linear adds: a stable ID that PR bodies and the nuke skill key off, cross-card grouping (parent/sub-issue), and a place for issues that aren't runnable yet.
+**Tracker, given you're Linear's only user.** Topiary cards already carry title, body, key, priority, deps and cost. Linear adds: a stable ID that PR bodies and the nuke skill key off, cross-card grouping (parent/sub-issue), and a place for issues that aren't runnable yet.
 
-A. Keep Linear for Silk; Bakery is derived from it (card key = `SIL-123`)
-B. Drop Linear; Bakery is the tracker, add a "backlog/idea" state and parent cards to Bakery
-C. GitHub Issues for every project (same tool everywhere, PRs link natively, works in Bakery runs via `gh`)
-D. Linear for Silk only because the repo tooling expects it; GitHub Issues or plain Bakery for the other projects
+A. Keep Linear for Silk; Topiary is derived from it (card key = `SIL-123`)
+B. Drop Linear; Topiary is the tracker, add a "backlog/idea" state and parent cards to Topiary
+C. GitHub Issues for every project (same tool everywhere, PRs link natively, works in Topiary runs via `gh`)
+D. Linear for Silk only because the repo tooling expects it; GitHub Issues or plain Topiary for the other projects
 
 ➡️ D, but that's a convenience answer. If you'd adopt C, the cross-project story gets simpler (one CLI, one issue shape, one briefing query) at the cost of migrating Silk's `issue-tracker.md`, PR body rules and the nuke skill. Tell me how much Silk history is in Linear and I'll weigh it properly.
 
 
 ### Q10
 
-**Where does the spec text physically live?** "The issue is the spec" still has to pick a home that agents can read in a Bakery run and that survives the tracker.
+**Where does the spec text physically live?** "The issue is the spec" still has to pick a home that agents can read in a Topiary run and that survives the tracker.
 
 A. The issue description only
 B. `docs/specs/<id>.md` in the repo, issue links to it (versioned, diffable, reviewable in the PR)
-C. The Bakery card body (it's what the run actually reads)
-D. B, with the Bakery card body generated from it and the issue holding a link + status
+C. The Topiary card body (it's what the run actually reads)
+D. B, with the Topiary card body generated from it and the issue holding a link + status
 
 ➡️ D. The run reads the card, you review the file in a PR diff, and the tracker only has to be a pointer. B alone means re-pasting; A and C are unversioned and vanish on tracker changes.
 
@@ -194,10 +194,10 @@ D. The implementing worker writes the spec as step 1 of its run
 
 A. Reviewer archetype gets the spec + the PR and reports each acceptance criterion as met / not met / not verifiable, with evidence
 B. A, and a criterion marked "not verifiable" blocks the PR from leaving draft
-C. A, and the Bakery card can only move to Review when every criterion has evidence attached
+C. A, and the Topiary card can only move to Review when every criterion has evidence attached
 D. You eyeball the PR against the spec
 
-➡️ A now, C once Bakery can enforce it (you own Bakery, so this is a feature not a wish). B is too rigid for pre-launch.
+➡️ A now, C once Topiary can enforce it (you own Topiary, so this is a feature not a wish). B is too rigid for pre-launch.
 
 
 ### Q14
@@ -245,12 +245,12 @@ B. Briefing agent rewrites it on demand; sections: Priority now · In flight (ca
 C. B, plus every finished run appends a dated one-liner
 D. B, plus the chief of staff appends proposed next batch awaiting approval
 
-➡️ D. Appends from every run (C) turn it into a log; you already have Bakery `runs` for that. The chief's proposals are the one thing that needs a review surface, and the page is where you'll look.
+➡️ D. Appends from every run (C) turn it into a log; you already have Topiary `runs` for that. The chief's proposals are the one thing that needs a review surface, and the page is where you'll look.
 
 
 ### Q18
 
-**Which other projects should the archetypes fit from day one?** I see `impression`, `bakery`, `herdr`, `clearstack`, `silk-agent-gateway`, and more under `~/code`. Name the two or three you actually switch to, and whether any has its own tracker or CI you'd expect a briefing to read.
+**Which other projects should the archetypes fit from day one?** I see `impression`, `topiary`, `herdr`, `clearstack`, `silk-agent-gateway`, and more under `~/code`. Name the two or three you actually switch to, and whether any has its own tracker or CI you'd expect a briefing to read.
 
 ➡️ No recommendation; this is a fact only you have.
 
@@ -266,16 +266,16 @@ Q14. I'm worried about too much indirection just to represent a real-world org c
 Q15. C
 Q16. D
 Q17. D
-Q18: impression and bakery
+Q18: impression and topiary
 
 
 ## Agent
 
-Facts for this round: Linear has ~50 open issues on you, already labelled `domain:product` / `domain:infra` / `domain:core`, plus `ready-for-agent` / `ready-for-human`, so a domain taxonomy half-exists. Silk's GitHub Issues hold only 3 `ops-alert` issues. `impression` (pnpm/turbo, one `ci.yml`, Fly) and `bakery` (Vite + Tauri + iOS, two release workflows) have no AGENTS.md, no issues, no specs dir. Round 3:
+Facts for this round: Linear has ~50 open issues on you, already labelled `domain:product` / `domain:infra` / `domain:core`, plus `ready-for-agent` / `ready-for-human`, so a domain taxonomy half-exists. Silk's GitHub Issues hold only 3 `ops-alert` issues. `impression` (pnpm/turbo, one `ci.yml`, Fly) and `topiary` (Vite + Tauri + iOS, two release workflows) have no AGENTS.md, no issues, no specs dir. Round 3:
 
 ### Q19
 
-**Linear → GitHub migration scope.** Repo tooling to change either way: `docs/agents/issue-tracker.md`, PR body link rule, `linear-nuke`, Bakery `hermes:*`/Linear keys, the triage-label doc.
+**Linear → GitHub migration scope.** Repo tooling to change either way: `docs/agents/issue-tracker.md`, PR body link rule, `linear-nuke`, Topiary `hermes:*`/Linear keys, the triage-label doc.
 
 A. Migrate only `Todo`/`In Progress` (~50), as GitHub issues with the same title, body and `domain:*` labels; archive the rest in Linear
 B. Migrate everything ever, preserving `SIL-nnn` in the body for grep
@@ -294,7 +294,7 @@ B. A, plus `ready-for-agent` / `ready-for-human` / `needs-spec` as state labels
 C. GitHub Projects board instead of labels
 D. No labels, domain inferred from paths in the spec
 
-➡️ B. Labels are what `gh` and Bakery can query cheaply from a run; Projects need GraphQL. `needs-spec` is the state that makes SDD visible: an issue without an approved spec is not startable.
+➡️ B. Labels are what `gh` and Topiary can query cheaply from a run; Projects need GraphQL. `needs-spec` is the state that makes SDD visible: an issue without an approved spec is not startable.
 
 
 ### Q21
@@ -304,19 +304,19 @@ D. No labels, domain inferred from paths in the spec
 A. Interactive pi session in a herdr tab with the lead role loaded; it writes `docs/specs/<n>-<slug>.md` on a `spec/<n>` branch while you talk; you edit the file directly in the same worktree
 B. A, and the spec lands by PR you merge (spec review = PR review, Codiff for walkthrough)
 C. A, and the spec lands in the same PR as the implementation
-D. Lead drafts in a Bakery run, you edit the resulting PR
+D. Lead drafts in a Topiary run, you edit the resulting PR
 
 ➡️ B. Merging the spec is the approval event, it gives `needs-spec → ready-for-agent` a concrete trigger, and it leaves the spec reviewable apart from code. C makes the spec mutable by the implementer. D isn't collaborative.
 
 
 ### Q22
 
-**Spec → card.** Who turns a merged spec into Bakery work?
+**Spec → card.** Who turns a merged spec into Topiary work?
 
 A. A script: `spec-to-cards <n>` reads the spec's task list, creates cards with `--key gh-<n>/<task>` and `depend` edges; the chief runs it
 B. The chief writes cards by hand from the spec
 C. The lead creates cards for its own domain
-D. Bakery sentinel watches for the label flip and creates cards itself
+D. Topiary sentinel watches for the label flip and creates cards itself
 
 ➡️ A. Deterministic, idempotent via `--key`, auditable in the repo. D is where I'd go later, once you trust the script. B and C are prompt-driven and will drift from the spec.
 
@@ -338,7 +338,7 @@ D. One card per surface touched (web, mobile, api)
 **Lead role mechanics, given your indirection worry.** One `lead` role, not six.
 
 A. `lead` is a delegate role whose task text names the domain brief; it may: read everything, dispatch researcher/planner/worker/reviewer, write specs. May not: push, open PRs, create cards
-B. A, plus it may create Bakery cards within its domain
+B. A, plus it may create Topiary cards within its domain
 C. A, but it's also the *implementer* for small changes (no sub-dispatch)
 D. Six separate roles with baked-in briefs
 
@@ -349,12 +349,12 @@ D. Six separate roles with baked-in briefs
 
 **Chief of staff boundary.** Chief vs lead:
 
-A. Chief is cross-domain only: reads vault pages + `gh` + Bakery, proposes a batch (which issues, which domain, which order, rough spend), appends it to the vault page; never writes specs or code
+A. Chief is cross-domain only: reads vault pages + `gh` + Topiary, proposes a batch (which issues, which domain, which order, rough spend), appends it to the vault page; never writes specs or code
 B. A, plus it runs `spec-to-cards` after you approve
-C. A, plus it can start Bakery cards within a `pickup --budget`
+C. A, plus it can start Topiary cards within a `pickup --budget`
 D. Chief and lead are the same role with different briefs
 
-➡️ B. Card creation is the mechanical step after your approval and it's idempotent. C is autonomy you declined in Q5. D is tempting for less indirection but the chief's tool set (Bakery write, no repo write) is genuinely different.
+➡️ B. Card creation is the mechanical step after your approval and it's idempotent. C is autonomy you declined in Q5. D is tempting for less indirection but the chief's tool set (Topiary write, no repo write) is genuinely different.
 
 
 ### Q26
@@ -364,9 +364,9 @@ D. Chief and lead are the same role with different briefs
 A. As `acp_delegate` roles from whatever pi session you're in
 B. Each as a persistent herdr workspace tab (one chief, one tab per domain you're active in), pi session resumed across days
 C. B for chief and the lead you're collaborating with; A for leads dispatched on a card
-D. Bakery runs for everything
+D. Topiary runs for everything
 
-➡️ C. The chief's value is memory across switches, so it should be the session that survives. Leads inside Bakery runs are ephemeral by design.
+➡️ C. The chief's value is memory across switches, so it should be the session that survives. Leads inside Topiary runs are ephemeral by design.
 
 
 ### Q27
@@ -374,7 +374,7 @@ D. Bakery runs for everything
 **Briefing inputs** (Silk; others get the subset that exists):
 
 A. `gh` only: open PRs + CI state + issues by label
-B. A + Bakery cards/runs/cost
+B. A + Topiary cards/runs/cost
 C. B + the vault page's own previous state (so it can say what changed)
 D. C + Grafana alerts and Sentry new-issue count
 
@@ -402,7 +402,7 @@ B. Chief and lead pinned to the strongest model; worker/researcher on auto; revi
 C. Everything pinned
 D. B, with a per-card budget from the spec's Cost line
 
-➡️ D. The spec already declares cost; Bakery already enforces a budget. Connecting them is the cheapest spend control you'll get.
+➡️ D. The spec already declares cost; Topiary already enforces a budget. Connecting them is the cheapest spend control you'll get.
 
 
 ### Q30
@@ -435,9 +435,9 @@ Q30) yep love rec
 
 ## Agent
 
-On Q24: the tension is only with Q22/Q25, where cards come from `spec-to-cards` and the chief runs it. If the lead can also create cards, there are two writers. The resolution that keeps your B+C: the lead may run the *same script* on a merged spec in its own domain (idempotent `--key`, so chief and lead can't double-create), and may `bakery-cli add` a Triage card for a follow-up it discovers mid-work; it still can't hand-write Ready cards. And C: the lead implements directly when the change is small; I'll ask you to define "small" below. Taking Q24 as B+C with that constraint.
+On Q24: the tension is only with Q22/Q25, where cards come from `spec-to-cards` and the chief runs it. If the lead can also create cards, there are two writers. The resolution that keeps your B+C: the lead may run the *same script* on a merged spec in its own domain (idempotent `--key`, so chief and lead can't double-create), and may `topiary add` a Triage card for a follow-up it discovers mid-work; it still can't hand-write Ready cards. And C: the lead implements directly when the change is small; I'll ask you to define "small" below. Taking Q24 as B+C with that constraint.
 
-Facts: two Bakery servers. Local has boards for `bakery`, `milieu`, `mu`, `beherenow`, `promised-future`; mochi has `silk-remix`, a second `bakery`, `coda`. `impression` has no board anywhere. `~/.pi/agent` and `~/.agents/skills` are chezmoi-managed, so archetypes in dotfiles satisfy Q8. Round 4, the artifact-shape frontier:
+Facts: two Topiary servers. Local has boards for `topiary`, `milieu`, `mu`, `beherenow`, `promised-future`; mochi has `silk-remix`, a second `topiary`, `coda`. `impression` has no board anywhere. `~/.pi/agent` and `~/.agents/skills` are chezmoi-managed, so archetypes in dotfiles satisfy Q8. Round 4, the artifact-shape frontier:
 
 ### Q31
 
@@ -469,10 +469,10 @@ D. B, and `spec-to-cards` refuses to run on an issue that isn't `ready-for-agent
 
 A. Ignore, mention in PR body
 B. `gh issue create` with `needs-spec` + the domain label, one line in the PR body linking it
-C. B, but via `bakery-cli add` (Triage card) instead
+C. B, but via `topiary add` (Triage card) instead
 D. B for anything a user would hit; C for engineering chores
 
-➡️ B. One inbox. Triage cards on Bakery are a second backlog the briefing would have to read. Since you're dropping Linear, GitHub Issues *is* triage.
+➡️ B. One inbox. Triage cards on Topiary are a second backlog the briefing would have to read. Since you're dropping Linear, GitHub Issues *is* triage.
 
 
 ### Q34
@@ -505,26 +505,26 @@ D. A, with each project page carrying a frontmatter `last_briefed` and `briefing
 
 A. One chief session for everything (cross-project priority is its job)
 B. One per project
-C. One chief, but it loads a per-project "project brief" (tracker, Bakery server + board, CI, vault page) the same way leads load domain briefs
+C. One chief, but it loads a per-project "project brief" (tracker, Topiary server + board, CI, vault page) the same way leads load domain briefs
 
-➡️ C. It's Q2's pattern again one level up: the chief is an archetype; the project brief is its specialisation. Also the only way it knows that Silk is on mochi and bakery on local.
+➡️ C. It's Q2's pattern again one level up: the chief is an archetype; the project brief is its specialisation. Also the only way it knows that Silk is on mochi and topiary on local.
 
 
 ### Q37
 
-**Reviewer verdict vs spec criteria.** Bakery reviews already return `{verdict, reason, changes}` and Impression records that they must check acceptance criteria.
+**Reviewer verdict vs spec criteria.** Topiary reviews already return `{verdict, reason, changes}` and Impression records that they must check acceptance criteria.
 
-A. Keep Bakery's reviewer as is; it reads criteria from the card body (generated from the spec)
-B. A, plus the reviewer's output gains a `criteria: [{id, status: met|unmet|unverifiable, evidence}]` array that Bakery stores on the card
-C. B, and Bakery blocks `Review → Done` while any criterion is `unmet`
-D. Separate spec-review run outside Bakery
+A. Keep Topiary's reviewer as is; it reads criteria from the card body (generated from the spec)
+B. A, plus the reviewer's output gains a `criteria: [{id, status: met|unmet|unverifiable, evidence}]` array that Topiary stores on the card
+C. B, and Topiary blocks `Review → Done` while any criterion is `unmet`
+D. Separate spec-review run outside Topiary
 
-➡️ B now, C later (your Q13 answer). It's a Bakery change, in your repo, and it's what turns "verified" into data you can defend.
+➡️ B now, C later (your Q13 answer). It's a Topiary change, in your repo, and it's what turns "verified" into data you can defend.
 
 
 ### Q38
 
-**Impression and bakery onboarding.** Neither has AGENTS.md, specs, or (for impression) a Bakery board.
+**Impression and topiary onboarding.** Neither has AGENTS.md, specs, or (for impression) a Topiary board.
 
 A. Full treatment now: AGENTS.md, one domain brief each, `docs/specs/`, board for impression
 B. Minimal: a project brief for the chief (Q36) and `docs/specs/` only; no leads, no domain briefs until a spec needs one
@@ -565,7 +565,7 @@ Q32) D
 Q33) B
 Q34) C
 Q35) D
-Q36) C (though thats not totally right, both repos are on both machines. the HOSTED bakery instance is on mochi)
+Q36) C (though thats not totally right, both repos are on both machines. the HOSTED topiary instance is on mochi)
 Q37) B
 Q38) D
 Q39) yep A
@@ -574,17 +574,17 @@ Q40) rec
 
 ## Agent
 
-Noted on Q36: `PROJECT.md` names the Bakery server by role (`hosted: mochi:4317`, `local: loopback`) and the board key, not a path. Three leaves left, then the frontier is empty.
+Noted on Q36: `PROJECT.md` names the Topiary server by role (`hosted: mochi:4317`, `local: loopback`) and the board key, not a path. Three leaves left, then the frontier is empty.
 
 ### Q41
 
-**Canonical Bakery per project.** Local and mochi both have a `bakery` board; Silk is mochi only; impression has none.
+**Canonical Topiary per project.** Local and mochi both have a `topiary` board; Silk is mochi only; impression has none.
 
 A. Hosted (mochi) is canonical for every project; local boards are scratch and the chief ignores them
-B. Per project: Silk → mochi, bakery/impression → local
-C. Hosted for everything, and local Bakery is deleted to remove the ambiguity
+B. Per project: Silk → mochi, topiary/impression → local
+C. Hosted for everything, and local Topiary is deleted to remove the ambiguity
 
-➡️ A. The chief and briefing need one answer per project. Keep local for hacking on Bakery itself, but it's not where work lives.
+➡️ A. The chief and briefing need one answer per project. Keep local for hacking on Topiary itself, but it's not where work lives.
 
 
 ### Q42
@@ -592,7 +592,7 @@ C. Hosted for everything, and local Bakery is deleted to remove the ambiguity
 **Where the chief's persistent session lives.**
 
 A. Local Mac, herdr workspace, resumed pi session
-B. On mochi via `herdr --remote`, so it survives your laptop and sits next to the hosted Bakery
+B. On mochi via `herdr --remote`, so it survives your laptop and sits next to the hosted Topiary
 C. A now, B once the chief's tool set is stable
 
 ➡️ C. Remote first means debugging two things at once.
@@ -600,11 +600,11 @@ C. A now, B once the chief's tool set is stable
 
 ### Q43
 
-**Where the shared tooling lives** (`spec-to-cards`, `check-spec`, the label-flip Action, the spec/charter/project templates). It has to be reachable from Silk, impression and bakery.
+**Where the shared tooling lives** (`spec-to-cards`, `check-spec`, the label-flip Action, the spec/charter/project templates). It has to be reachable from Silk, impression and topiary.
 
 A. Copied into each repo's `scripts/`
 B. One package in `~/code/clearstack` (already your cross-project tooling), installed per repo as a dev dependency or a `npx` call; each repo keeps only the thin workflow file
-C. In Bakery itself (`bakery-cli spec-to-cards`), since Bakery is the consumer and already on every machine
+C. In Topiary itself (`topiary spec-to-cards`), since Topiary is the consumer and already on every machine
 D. B for `check-spec` and templates; C for `spec-to-cards`
 
 ➡️ D. Card creation belongs to the thing that owns cards; validation and templates belong to the thing that owns your working method. A is three copies that drift, which is the failure your Silk notes name most often.
@@ -612,7 +612,7 @@ D. B for `check-spec` and templates; C for `spec-to-cards`
 
 ### Q44
 
-**The write-up.** Rules say a plan this size goes in the vault. Proposed path: `~/Documents/Obsidian Vault/Agent team design.md`, holding the settled tree (Q1–Q44 as decisions with the one-line why), the artifact inventory (roles, skills, charters, PROJECT.md, spec template, scripts, Bakery changes), and the Q30 build order as a checklist with the first milestone being SIL-258 through the loop. Nothing gets built until you've read it.
+**The write-up.** Rules say a plan this size goes in the vault. Proposed path: `~/Documents/Obsidian Vault/Agent team design.md`, holding the settled tree (Q1–Q44 as decisions with the one-line why), the artifact inventory (roles, skills, charters, PROJECT.md, spec template, scripts, Topiary changes), and the Q30 build order as a checklist with the first milestone being SIL-258 through the loop. Nothing gets built until you've read it.
 
 A. That path, that shape
 B. Same, but under `Work/` since Silk is the first consumer
@@ -631,9 +631,9 @@ Q44) A
 
 ## Agent
 
-The frontier is empty. The design is written to `~/Documents/Obsidian Vault/Agent team design.md`: the 44 decisions with their reasons, an artifact inventory (two new roles, two skills, a clearstack package, two Bakery changes, six charters, three `PROJECT.md` files, a migration script, vault pages), and an eight-step build order that starts with SIL-258 through the loop by hand.
+The frontier is empty. The design is written to `~/Documents/Obsidian Vault/Agent team design.md`: the 44 decisions with their reasons, an artifact inventory (two new roles, two skills, a clearstack package, two Topiary changes, six charters, three `PROJECT.md` files, a migration script, vault pages), and an eight-step build order that starts with SIL-258 through the loop by hand.
 
-Three things I left open at the bottom of the file because they are lookups or small calls, not design: where this pi install defines delegate roles, how a Bakery card run loads the lead role, and whether the `ops-alert` issues get a domain label. Read it and tell me what to strike; I build nothing until then.
+Three things I left open at the bottom of the file because they are lookups or small calls, not design: where this pi install defines delegate roles, how a Topiary card run loads the lead role, and whether the `ops-alert` issues get a domain label. Read it and tell me what to strike; I build nothing until then.
 
 
 ## Tom
