@@ -2,7 +2,7 @@
 status: superseded
 superseded-by: "[[Unconscious Development]]"
 decided: 2026-11-10
-scope: cross-project (Silk, impression, bakery)
+scope: cross-project (Silk, impression, topiary)
 ---
 
 The flow is called Unconscious Development: work that happens below your
@@ -22,7 +22,7 @@ An agent is three layers:
 
 1. a skill: the method, portable, lives in dotfiles
 2. a role: a subagent definition that loads the skill, also in dotfiles
-3. a place it runs: a Bakery card, an agent session in any terminal, or
+3. a place it runs: a Topiary card, an agent session in any terminal, or
    a scheduled headless run. herdr is one way to open and watch these
    sessions, not a requirement of the flow.
 
@@ -37,11 +37,11 @@ Two roles are new.
   the existing archetypes (researcher, planner, worker, reviewer).
 - `chief` is cross-project. It reads every repo's PROJECT.md and vault page,
   proposes the next batch of work, and after you approve, turns specs into
-  Bakery cards.
+  Topiary cards.
 
 Work starts only from an approved spec. A spec is a file in `docs/specs/`,
 merged by PR. The merge flips a GitHub label, and a script generates the
-Bakery cards from it.
+Topiary cards from it.
 
 You stay the single approver. Nothing dispatches itself.
 
@@ -92,7 +92,7 @@ Specifying and briefing are skills those roles load, not roles of their
 own.
 
 **Q25, Q36. The chief is cross-domain and cross-project.**
-It reads `PROJECT.md` in each repo (tracker, hosted Bakery server and
+It reads `PROJECT.md` in each repo (tracker, hosted Topiary server and
 board, CI, vault page). It proposes a batch: which issues, which domain,
 what order, rough spend. It appends the proposal to the vault page. After
 you approve, it runs `spec-to-cards`.
@@ -118,7 +118,7 @@ kept in the repo.
 
 Repo tooling that changes: `docs/agents/issue-tracker.md`,
 `docs/agents/triage-labels.md`, the PR-body Linear link rule,
-`linear-nuke`, Bakery card keys.
+`linear-nuke`, Topiary card keys.
 
 **Q20. Labels carry domain and state.**
 One `domain:<name>` per issue. State labels: `needs-spec`,
@@ -126,7 +126,7 @@ One `domain:<name>` per issue. State labels: `needs-spec`,
 not startable.
 
 **Q3, Q10. The spec is a file.**
-`docs/specs/<issue>-<slug>.md`. The issue links to it. The Bakery card body
+`docs/specs/<issue>-<slug>.md`. The issue links to it. The Topiary card body
 is generated from it.
 
 **Q11. Required spec sections.**
@@ -169,7 +169,7 @@ Reviewer per Silk's routing rule. Card budget comes from the spec's
 **Q13, Q37. The reviewer reports per criterion.**
 It reads criteria from the card body and returns
 `criteria: [{id, status: met|unmet|unverifiable, evidence}]` beside
-`verdict`. Bakery stores it on the card. Blocking Review to Done on
+`verdict`. Topiary stores it on the card. Blocking Review to Done on
 `unmet` comes later.
 
 **Q33. Out-of-scope findings become issues.**
@@ -191,7 +191,7 @@ projects. Frontmatter: `last_briefed`, `briefing_sources`. Sections:
 - Last touched
 
 **Q7, Q27. Briefing is a skill, run on demand.**
-Inputs: `gh` (open PRs, CI state, issues by label), Bakery cards, runs,
+Inputs: `gh` (open PRs, CI state, issues by label), Topiary cards, runs,
 and cost, and the page's previous state so it can say what changed.
 Grafana and Sentry join after two weeks of the cheap sources being right.
 
@@ -199,7 +199,7 @@ Grafana and Sentry join after two weeks of the cheap sources being right.
 Its contract is its inputs (Q27) and the `Now/` page it writes. Where it
 runs is a choice per day: a resumed session in a terminal, a herdr tab,
 a headless cron on mochi that appends a proposal to the page, or later a
-Bakery room. The briefing skill must therefore work in print mode and
+Topiary room. The briefing skill must therefore work in print mode and
 never depend on a terminal UI to show its result. Local first; mochi
 once its tool set is stable. A lead you collaborate with is the same
 kind of session. Leads inside a card run are ephemeral delegates.
@@ -208,7 +208,7 @@ kind of session. Leads inside a card run are ephemeral delegates.
 The contract of Unconscious Development is Markdown (charters,
 PROJECT.md, specs, `Now/` pages, AGENTS.md), skills, and scripts
 (`check-spec`, `spec-to-cards`, the label workflow). Everything must run
-from a plain agent session or a Bakery card. herdr may add a tab, a
+from a plain agent session or a Topiary card. herdr may add a tab, a
 sidebar, or a shortcut on top; Pi is the harness today; neither may be
 named in a charter, spec, or skill. Role prompts are the one place a
 harness's delegation tool appears, and they are the file to rewrite if
@@ -220,8 +220,8 @@ compete with these roles for the same names and the same delegation
 surface. Those presets get disabled or overridden in the harness config
 so only Unconscious Development's roles are reachable.
 
-**Q41. Hosted Bakery on mochi is canonical.**
-`http://mochi:4317`, for every project. Local Bakery boards are scratch
+**Q41. Hosted Topiary on mochi is canonical.**
+`http://mochi:4317`, for every project. Local Topiary boards are scratch
 and the chief ignores them. impression needs a board there.
 
 
@@ -230,8 +230,8 @@ and the chief ignores them. impression needs a board there.
 **Q43. Shared tooling has two homes.**
 `check-spec`, the spec, charter, and PROJECT.md templates, and the
 label-flip workflow: a new package in `~/code/clearstack`, not coupled to
-the rest of it. `spec-to-cards`: in Bakery as `bakery-cli spec-to-cards`,
-since Bakery owns cards.
+the rest of it. `spec-to-cards`: in Topiary as `topiary spec-to-cards`,
+since Topiary owns cards.
 
 **Q40. Names.**
 Roles: `lead`, `chief`. Files: `docs/domains/<name>/CHARTER.md`,
@@ -253,9 +253,9 @@ clearstack, new package
 - spec, charter, and PROJECT.md templates
 - label-flip GitHub workflow
 
-Bakery
+Topiary
 
-- `bakery-cli spec-to-cards`
+- `topiary spec-to-cards`
 - reviewer `criteria` array stored on the card
 
 silk-remix
@@ -268,13 +268,13 @@ silk-remix
 - `PROJECT.md`
 - Linear migration script under `scripts/`
 
-impression, bakery
+impression, topiary
 
 - `PROJECT.md`, `docs/specs/`, a mochi board for impression
 
 Vault
 
-- `Now/index.md`, `Now/silk.md`, `Now/impression.md`, `Now/bakery.md`
+- `Now/index.md`, `Now/silk.md`, `Now/impression.md`, `Now/topiary.md`
 
 
 ## Build order (Q30)
@@ -291,15 +291,15 @@ Vault
 5. Migrate Linear, add labels, retire `linear-nuke`.
 6. The other five Silk charters.
 7. `PROJECT.md`, `docs/specs/`, and a mochi board for impression and
-   bakery (Q38).
-8. Bakery stores reviewer criteria; later, block Done on `unmet`.
+   topiary (Q38).
+8. Topiary stores reviewer criteria; later, block Done on `unmet`.
 
 
 ## Open, not decided
 
 - Where the current harness defines subagent roles, and whether third
   party presets there are disabled. A lookup, not a decision.
-- How a Bakery card run loads the lead role when a card needs domain
+- How a Topiary card run loads the lead role when a card needs domain
   context. Probably the card body names the charter path.
 - Whether silk-remix's `ops-alert` issues get a `domain:*` label or stay
   outside the taxonomy.

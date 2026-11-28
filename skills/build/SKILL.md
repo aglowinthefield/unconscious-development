@@ -1,6 +1,6 @@
 ---
 name: build
-description: "Build an approved spec's next task in this session. Takes an issue id, picks the next task from its plan, opens the task's worktree (stacked on an unmerged parent), sends a Creator, then a Shadow and a Trickster, and opens the task's PR. Use when the user says \"/build 6983\", \"build 6983\", \"build gh-6983/t2\", \"do the next task of 6983\", or wants an approved spec's tasks done without Alice."
+description: "Build an approved spec's next task in this session. Takes an issue id, picks the next task from its plan, opens the task's worktree (stacked on an unmerged parent), sends a Creator, then a Shadow and a Trickster, and opens the task's PR. Use when the user says \"/build 6983\", \"build 6983\", \"build gh-6983/t2\", \"do the next task of 6983\", or wants an approved spec's tasks done without Topiary."
 ---
 
 # Build
@@ -28,7 +28,7 @@ Then check its `Start after:` parents:
 - Exactly one unmerged, with an open PR: stack. Base is that PR's branch, and the PR you open targets it.
 - An unmerged parent with no PR, or two unmerged parents: refuse, and name the parent to build first.
 
-Then claim it from Alice, when `alice` is on the path. In the checkout, run `alice cards --json` and find the card whose `idempotencyKey` is the task key. If its status is `running` or `review`, Alice has the task: say so and stop. If it's `ready` or `failed`, run `alice triage <card id>` so pickup or a retry can't start it while you build, and say so. If that command refuses, stop and report it. With no card, or no `alice`, go on.
+Then claim it from Topiary, when `topiary` is on the path. In the checkout, run `topiary cards --json` and find the card whose `idempotencyKey` is the task key. If its status is `running` or `review`, Topiary has the task: say so and stop. If it's `ready` or `failed`, run `topiary triage <card id>` so pickup or a retry can't start it while you build, and say so. If that command refuses, stop and report it. With no card, or no `topiary`, go on.
 
 ## 3. Open the worktree
 

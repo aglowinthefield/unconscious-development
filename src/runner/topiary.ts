@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import type { Runner } from "./runner.ts";
 
 // The board's task cards that aren't done yet, one `- key: status` line each, for `unconscious next`.
-export function aliceTaskLines(opts: { cwd: string; board?: string; cli: string }): string[] {
+export function topiaryTaskLines(opts: { cwd: string; board?: string; cli: string }): string[] {
   try {
     const out = execFileSync(opts.cli, ["cards", "--json", ...(opts.board ? ["--board", opts.board] : [])], {
       cwd: opts.cwd,
@@ -12,18 +12,17 @@ export function aliceTaskLines(opts: { cwd: string; board?: string; cli: string 
     });
     return JSON.parse(out)
       .filter((c: any) => /^gh-\d+\/t\d+$/.test(c.idempotencyKey ?? "") && !["done", "archived"].includes(c.status))
-      .map((c: any) => `- ${c.idempotencyKey}: ${c.status} (Alice card ${String(c.id).slice(0, 8)})`);
+      .map((c: any) => `- ${c.idempotencyKey}: ${c.status} (Topiary card ${String(c.id).slice(0, 8)})`);
   } catch {
-    return ["- Alice didn't answer, so its cards aren't shown."];
+    return ["- Topiary didn't answer, so its cards aren't shown."];
   }
 }
 
-// Alice: a card is a vessel. `create --key` is idempotent per board.
-// `cli` is `alice`, or `bakery-cli` where only the pre-rename CLI is installed.
-export function aliceRunner(opts: { cwd: string; board?: string; cli: string }): Runner {
+// Topiary: a card is a vessel. `create --key` is idempotent per board.
+export function topiaryRunner(opts: { cwd: string; board?: string; cli: string }): Runner {
   const cli = opts.cli;
   return {
-    name: "alice",
+    name: "topiary",
     createTask(task, idsByKey) {
       const after = task.after.map((k) => {
         const id = idsByKey.get(k);

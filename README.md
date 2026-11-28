@@ -42,7 +42,7 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 | `status` | Shows what's installed and which background jobs are on. |
 | `schedule on\|mirror\|off` | Runs the background jobs with launchd (macOS) or systemd (Linux). |
 | `check-spec` | Checks the specs and plans in `docs/specs/`. With `--pr N`, explains a failure in a PR comment. |
-| `spec-to-tasks N` | Turns issue N's plan into tasks, in Alice if installed, otherwise printed. |
+| `spec-to-tasks N` | Turns issue N's plan into tasks, in Topiary if installed, otherwise printed. |
 | `on-merge` | After a spec merges, marks its issue `ud:build` and creates its tasks. CI runs it. |
 | `task-merged` | After the last task PR of an issue merges, marks the spec built and closes the issue. CI runs it. |
 | `review N` | The Shadow reviews PR N against its criteria. |
@@ -59,7 +59,7 @@ The Magician (`propose`), `status-page`, the vault mirror, and the `schedule` ti
 
 - `issue`: starts the spec flow from an issue id, as in `/issue 6686`. It opens the `spec/<issue>` worktree and makes the session that domain's Ruler.
 - `spec`: writes the acceptance criteria, as issue criteria for a small change or as a spec and plan.
-- `build`: builds an approved spec's next task in this session, as in `/build 6983`. It sends a Creator, a Shadow, and a Trickster, then opens the task's PR. Use it instead of Alice cards.
+- `build`: builds an approved spec's next task in this session, as in `/build 6983`. It sends a Creator, a Shadow, and a Trickster, then opens the task's PR. Use it instead of Topiary cards.
 - `persona`: drafts a domain's Persona from the code, and promotes the invariants that reviews propose.
 - `propose`: the Magician. Writes the Proposed next section of a Now page. Parked.
 
@@ -95,7 +95,7 @@ Card images: Rider-Waite deck, 1909, public domain, via Wikimedia Commons.
 - [Quickstart](docs/Quickstart.md): one change from issue to merged PR.
 - [Glossary](docs/Glossary.md): what each name means.
 - [Development flow](docs/Development%20flow.md): the full loop as a diagram.
-- [Who owns what](docs/Who%20owns%20what.md): how UD, Alice, and Impression split the work, and where state lives.
+- [Who owns what](docs/Who%20owns%20what.md): how UD, Topiary, and Impression split the work, and where state lives.
 - [Unconscious Development](docs/Unconscious%20Development.md): the design doc. Decisions leave it as they get their own file under `docs/`.
 - `docs/archive/`: the interview and drafts the design grew from. Reference only.
 
