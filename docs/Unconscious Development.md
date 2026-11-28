@@ -95,7 +95,7 @@ Approving the spec is the last thing you do before something is ready. Merging a
 The loop interrupts you for two things only:
 
 - Ready: every task of a spec has passed its Shadow, and its Trickster where one was needed. One notice per spec, not per task, with the diffs, verdict arrays and verify results.
-- Stuck: a vessel cannot continue without you. A criterion or invariant still `unmet` after one retry, an after-deploy criterion that fails or can't run, the plan's `budget_usd` spent, or a gap the spec does not cover. The vessel stops and asks rather than guessing; a gap in the spec comes back as a `[NEEDS CLARIFICATION]` on a spec PR.
+- Stuck: a vessel cannot continue without you. A criterion or invariant still `unmet` after two retries, which means it needs a clarification from you, an after-deploy criterion that fails or can't run, the plan's `budget_usd` spent, or a gap the spec does not cover. The vessel stops and asks rather than guessing; a gap in the spec comes back as a `[NEEDS CLARIFICATION]` on a spec PR.
 
 No proposals, digests or progress pings reach you unasked. How the notice travels (the tracker, a chat message, the runner's own notification) is a setting in `PROJECT.md`.
 
