@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { doNextUrls, dueProjects } from "../src/propose-due.ts";
@@ -64,5 +64,16 @@ test("a check that fails counts as not done", () => {
   assert.deepEqual(
     dueProjects(dir, state, () => true),
     ["silk"],
+  );
+});
+
+test("a page can sit in its own folder, beside the flat layout", () => {
+  const { dir, state } = setup({ mu: page("https://github.com/o/r/issues/2") });
+  mkdirSync(join(dir, "silk"));
+  writeFileSync(join(dir, "silk/silk.md"), page("https://github.com/o/r/issues/1"));
+  mkdirSync(join(dir, "Views")); // a folder without a page of its name is ignored
+  assert.deepEqual(
+    dueProjects(dir, state, () => true),
+    ["mu", "silk"],
   );
 });

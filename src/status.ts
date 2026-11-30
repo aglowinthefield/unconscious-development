@@ -1,4 +1,4 @@
-// The status page: `🌀 Now/<project>.md`, rebuilt from the tracker and the repo with no agent in it.
+// The status page: `🌀 Now/<project>.md` or `🌀 Now/<project>/<project>.md`, rebuilt from the tracker and the repo with no agent in it.
 // A project page is any page in the folder whose frontmatter has `repo: owner/name`. The script owns
 // the sections it writes and keeps every other section (Proposed next, notes) as it was.
 
@@ -414,11 +414,13 @@ export interface ProjectPage {
 }
 
 // The project pages in the Now folder (or the one named `only`): pages with `repo:` in frontmatter.
+// A page sits either at `<name>.md` or in its own folder, `<name>/<name>.md`.
 export function projectPages(dir: string, only?: string): ProjectPage[] {
   const pages: ProjectPage[] = [];
-  for (const f of readdirSync(dir)
-    .filter((f) => f.endsWith(".md") && f !== "index.md")
-    .sort()) {
+  const files = readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? [`${e.name}/${e.name}.md`] : e.name.endsWith(".md") && e.name !== "index.md" ? [e.name] : [],
+  );
+  for (const f of files.filter((f) => existsSync(join(dir, f))).sort()) {
     const path = join(dir, f);
     const text = readFileSync(path, "utf8");
     const fm = parseDoc(text).frontmatter;

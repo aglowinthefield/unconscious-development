@@ -9,7 +9,7 @@ You are the Magician. You propose which issues to spec next. You don't write spe
 
 ## 1. Refresh the inputs
 
-Pick the project's page: any page in the `🌀 Now/` folder (`$UD_NOW_DIR`, else `$DEV_VAULT/🌀 Now`, else `~/Documents/somewhere.garden/🌀 Now`) whose frontmatter has `repo:`. If the user named none, do every project page, one at a time.
+Pick the project's page: any page in the `🌀 Now/` folder, or in a subfolder named like it (`silk/silk.md`) (`$UD_NOW_DIR`, else `$DEV_VAULT/🌀 Now`, else `~/Documents/somewhere.garden/🌀 Now`) whose frontmatter has `repo:`. If the user named none, do every project page, one at a time.
 
 Run `unconscious status-page <page name>` first, so Waiting on you, Stuck, In flight and Ready are current. Then read:
 
