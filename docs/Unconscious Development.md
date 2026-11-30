@@ -2,7 +2,7 @@
 status: proposed
 decided: 2026-11-10
 revised: 2026-11-12
-scope: cross-project (Silk, impression, topiary)
+scope: cross-project
 supersedes:
   - "[[Agent team design]]"
   - "[[Agent team compositions]]"
@@ -105,7 +105,7 @@ The Magician has one job left: proposing which issues to spec next, the one poin
 
 ## A feature ticket, walked
 
-Ticket: silk-remix #412, "Bulk archive from the orders list", labelled `domain:orders`, `needs-spec`.
+Ticket: #412, "Bulk archive from the orders list", labelled `domain:orders`, `needs-spec`.
 
 ```
  Magician ──proposes──▶ Self ──yes──▶ Ruler session (spec/412)

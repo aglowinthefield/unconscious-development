@@ -24,7 +24,7 @@ A Persona is what an agent reads first to work in one domain: what the domain co
    - Send a fresh-context reviewer, on a different model family from the author, with these criteria and the diff but not your reasoning.
 
    The step is done when every hit for every invariant is cited or fixed.
-6. If the repo tracks doc drift with a marker, put one under `## Invariants` that covers every file the table cites. Silk's `scripts/docs-freshness.ts` reads `<!-- freshness covers="<paths>" -->`. A later change to those files flags the section stale, so the next agent re-runs step 5 instead of trusting the table.
+6. If the repo tracks doc drift with a marker, put one under `## Invariants` that covers every file the table cites. A drift check might read `<!-- freshness covers="<paths>" -->`. A later change to those files flags the section stale, so the next agent re-runs step 5 instead of trusting the table.
 7. Fill How to run things here from the repo's scripts, README and CI. The Trickster sets up from that section, so name commands, not intentions.
 8. Leave `status: draft`. A draft doesn't block plans: `check-spec` warns until the Self confirms it.
 
@@ -35,7 +35,7 @@ Reply with the path, each invariant in one line, the hits step 5 made you narrow
 Creators add rules a review turned up under `## Proposed invariants`, each with the PR and the code that relies on it. When the Self asks you to go through them, or when you open a domain's Persona for a spec and find some:
 
 - For each, say whether the code really enforces or depends on it, with `path:line`. Run Draft step 5's search on it, and apply step 4's rule to every, only and never.
-- When a drift check flags the Invariants section stale, re-run Draft step 5 on each row whose sources changed, fix what no longer holds, and record the re-check the way the marker expects (Silk: `verified="<sha>"` on the marker).
+- When a drift check flags the Invariants section stale, re-run Draft step 5 on each row whose sources changed, fix what no longer holds, and record the re-check the way the marker expects (for example `verified="<sha>"` on the marker).
 - Promote the ones the Self accepts to the Invariants table with the next free id. Ids are permanent; never reuse one.
 - Delete the ones the Self rejects.
 - When the Self confirms the table, set `status: confirmed`.
