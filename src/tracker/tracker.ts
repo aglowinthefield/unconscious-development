@@ -60,6 +60,8 @@ export interface Tracker {
   // Merged change requests whose title or body mentions the issue. May miss some; callers add the
   // one they know about.
   mergedChangesFor(issue: Issue): Change[];
+  // Open change requests whose title or body mentions the issue. May miss some, as above.
+  openChangesFor(issue: Issue): Change[];
   // Merged change requests whose merge landed in base..head on the default branch, oldest first.
   // A base of all zeros (a new branch) or "" means just head.
   mergedChangesIn(base: string, head: string): Change[];

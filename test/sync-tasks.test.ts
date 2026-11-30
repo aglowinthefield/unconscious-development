@@ -7,7 +7,7 @@ import { PERSONA, PLAN, SPEC, repo } from "./fixtures.ts";
 
 // One sync of a repo holding #412's approved spec and plan (t1, then t2 after t1), with #412
 // labelled ud:build, against a board that already has `cards`.
-function sync(cards: Record<string, string>, issues = [412]) {
+function sync(cards: Record<string, string>, issues = [412], prs: { open?: string[]; merged?: string[] } = {}) {
   const root = repo({
     "docs/personas/orders.md": PERSONA,
     "docs/specs/orders/bulk-archive.md": SPEC,
@@ -24,6 +24,9 @@ function sync(cards: Record<string, string>, issues = [412]) {
   });
   const tracker = {
     openIssues: () => issues.map(issue),
+    openChangesFor: () => (prs.open ?? []).map((title, n) => ({ number: n, url: "", title, body: "", merged: false })),
+    mergedChangesFor: () =>
+      (prs.merged ?? []).map((title, n) => ({ number: n, url: "", title, body: "", merged: true })),
     comment: (i: Issue, body: string) => calls.push(`comment #${i.number} ${body}`),
   } as unknown as Tracker;
   const runner: Runner = {
@@ -63,4 +66,19 @@ test("an issue that can't become tasks counts as a failure and doesn't stop the 
   const { calls, failed } = sync({}, [7, 412]);
   assert.equal(failed, 1);
   assert.deepEqual(calls.slice(0, 2), ["card gh-412/t1", "card gh-412/t2 after new-gh-412/t1"]);
+});
+
+test("a task a merged PR already built gets no card, and the task after it doesn't wait for one", () => {
+  assert.deepEqual(sync({}, [412], { merged: ["gh-412/t1: Add the bulk archive mutation"] }).calls, [
+    "card gh-412/t2",
+    "comment #412 Topiary cards created: `gh-412/t2` (card new-gh-4).",
+  ]);
+});
+
+test("a task with an open PR gets no card, and the task after it waits for a later run", () => {
+  assert.deepEqual(sync({}, [412], { open: ["gh-412/t1: Add the bulk archive mutation"] }).calls, []);
+});
+
+test("a trivial issue that a PR already refers to gets no card", () => {
+  assert.deepEqual(sync({}, [7], { open: ["Fix the typo (#7)"] }), { failed: 0, calls: [] });
 });
