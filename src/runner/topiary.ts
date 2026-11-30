@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import type { Runner } from "./runner.ts";
 
-type Topiary = { cwd: string; board?: string; cli: string };
+type Topiary = { cwd: string; board?: string; cli: string; triage?: boolean };
 
 const topiaryJson = (opts: Topiary, args: string[]) =>
   JSON.parse(
@@ -10,6 +10,7 @@ const topiaryJson = (opts: Topiary, args: string[]) =>
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
       timeout: 20_000,
+      maxBuffer: 256 << 20, // a board's cards carry their full bodies
     }),
   );
 
@@ -60,6 +61,7 @@ export function topiaryRunner(opts: Topiary): Runner {
         "--json",
         ...after.flatMap((id) => ["--after", id]),
         ...(opts.board ? ["--board", opts.board] : []),
+        ...(opts.triage ? ["--triage"] : []),
       ];
       const out = execFileSync(cli, args, { cwd: opts.cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
       const card = JSON.parse(out);

@@ -75,6 +75,23 @@ export function githubTracker(repo: string): Tracker {
     },
     replyTo: j.in_reply_to_id ?? undefined,
   });
+  const changesFor = (issue: Issue, state: "open" | "merged"): Change[] =>
+    JSON.parse(
+      gh([
+        "pr",
+        "list",
+        "-R",
+        repo,
+        "--state",
+        state,
+        "--search",
+        String(issue.number),
+        "--limit",
+        "1000",
+        "--json",
+        CHANGE_FIELDS,
+      ]),
+    ).map(toChange);
   return {
     getIssue(ref) {
       const m = /\/issues\/(\d+)/.exec(String(ref));
@@ -147,24 +164,8 @@ export function githubTracker(repo: string): Tracker {
         .replace(/^#/, "");
       return toChange(JSON.parse(gh(["pr", "view", n, "-R", repo, "--json", CHANGE_FIELDS])));
     },
-    mergedChangesFor(issue) {
-      return JSON.parse(
-        gh([
-          "pr",
-          "list",
-          "-R",
-          repo,
-          "--state",
-          "merged",
-          "--search",
-          String(issue.number),
-          "--limit",
-          "100",
-          "--json",
-          CHANGE_FIELDS,
-        ]),
-      ).map(toChange);
-    },
+    mergedChangesFor: (issue) => changesFor(issue, "merged"),
+    openChangesFor: (issue) => changesFor(issue, "open"),
     mergedChangesIn(base, head) {
       const shas =
         !base || /^0+$/.test(base)

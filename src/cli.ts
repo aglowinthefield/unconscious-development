@@ -18,7 +18,7 @@ import {
 } from "./spec.ts";
 import { taskFromIssue, tasksFromPlan } from "./tasks.ts";
 import { githubTracker, LABELS, repoFromRemote } from "./tracker/github.ts";
-import { STATES, stateOf, type Issue, type Tracker } from "./tracker/tracker.ts";
+import { STATES, stateOf, type Change, type Issue, type Tracker } from "./tracker/tracker.ts";
 import { topiaryBoards, topiaryCardIds, topiaryRunner, topiaryTaskLines } from "./runner/topiary.ts";
 import { sessionRunner } from "./runner/session.ts";
 import type { Runner, TaskInput } from "./runner/runner.ts";
@@ -29,7 +29,7 @@ import { postCheckResult } from "./check-comment.ts";
 import { domainProblem, init } from "./init.ts";
 import { ask, Cancelled, doneAsking } from "./prompt.ts";
 import { c, no, yes } from "./style.ts";
-import { taskMerged } from "./task-merged.ts";
+import { refersTo, taskIdsIn, taskMerged } from "./task-merged.ts";
 import { help } from "./help.ts";
 import { formatStatus, setupStatus } from "./setup-status.ts";
 
@@ -161,30 +161,51 @@ export function onMerge(root: string, tracker: Tracker, runner: Runner, base: st
 
 // The Topiary host's half of on-merge. CI runners can't reach Topiary, so on-merge there flips the
 // issue to ud:build and prints its tasks; this turns every open ud:build issue's tasks into cards.
-// `cards` holds the board's keyed cards: a task that has one is left alone, so a rerun creates only
-// what's missing, and an issue gets one comment per run that created any. Returns the failures.
-export function syncProject(root: string, tracker: Tracker, runner: Runner, cards: Map<string, string>): number {
+// `cards` holds the board's keyed cards. A task that has one keeps it, and Topiary orders the cards
+// it waits on. A task with no card that a PR already names (built in a session or by hand) gets none. A task waiting on one with an open PR and no card waits for
+// a later run, after that PR merges. So a rerun creates only what's missing, and an issue gets one
+// comment per run that created any. Returns the failures.
+export function syncProject(
+  root: string,
+  tracker: Tracker,
+  runner: Runner,
+  cards: Map<string, string>,
+  dryRun = false,
+): number {
+  const BUILT = "(built)";
+  const IN_FLIGHT = "(in flight)";
   let failed = 0;
   for (const issue of tracker.openIssues("ready-for-agent")) {
     const created: string[] = [];
-    const once: Runner = {
-      name: runner.name,
-      createTask(task, ids) {
-        const have = cards.get(task.key);
-        if (have) return have;
-        const id = runner.createTask(task, ids);
-        cards.set(task.key, id);
-        created.push(`\`${task.key}\` (card ${id.slice(0, 8)})`);
-        return id;
-      },
-    };
     try {
+      const prs = (changes: Change[]) => changes.filter((c) => refersTo(`${c.title}\n${c.body}`, issue));
+      const named = (changes: Change[]) =>
+        new Set(changes.flatMap((c) => taskIdsIn(`${c.title}\n${c.body}`, issue.number)));
+      const open = prs(tracker.openChangesFor(issue));
+      const merged = prs(tracker.mergedChangesFor(issue));
+      // A trivial issue's one task is any PR that refers to it, as task-merged counts it.
+      if (!findPlanForIssue(root, issue) && (open.length || merged.length)) continue;
+      const [built, inFlight] = [named(merged), named(open)];
+      const once: Runner = {
+        name: runner.name,
+        createTask(task, ids) {
+          const have = cards.get(task.key);
+          if (have) return have;
+          const id = task.key.slice(task.key.indexOf("/") + 1);
+          if (built.has(id)) return BUILT;
+          if (inFlight.has(id) || task.after.some((k) => ids.get(k) === IN_FLIGHT)) return IN_FLIGHT;
+          const card = runner.createTask({ ...task, after: task.after.filter((k) => ids.get(k) !== BUILT) }, ids);
+          cards.set(task.key, card);
+          created.push(`\`${task.key}\` (card ${card.slice(0, 8)})`);
+          return card;
+        },
+      };
       specToTasks(root, tracker, issue, once, false);
     } catch (e: any) {
       console.error(`#${issue.number}: ${String(e.stderr || e.message).split("\n")[0]}`);
       failed++;
     }
-    if (!created.length) continue;
+    if (!created.length || dryRun) continue;
     try {
       tracker.comment(issue, `Topiary cards created: ${created.join(", ")}.`);
     } catch (e: any) {
@@ -225,6 +246,7 @@ async function main(argv: string[]): Promise<number> {
       runner: { type: "string" },
       board: { type: "string" },
       "dry-run": { type: "boolean" },
+      triage: { type: "boolean" },
       base: { type: "string" },
       head: { type: "string" },
       dir: { type: "string" },
@@ -434,7 +456,11 @@ async function main(argv: string[]): Promise<number> {
       try {
         docs = specsAtMain(checkout);
         const opts = { cwd: checkout, board, cli };
-        failed += syncProject(docs, githubTracker(repo), topiaryRunner(opts), topiaryCardIds(opts));
+        const dryRun = Boolean(values["dry-run"]);
+        const runner: Runner = dryRun
+          ? { name: "dry-run", createTask: (t) => (console.log(`would create ${t.key}\t${t.title}`), `dry-${t.key}`) }
+          : topiaryRunner({ ...opts, triage: Boolean(values.triage) });
+        failed += syncProject(docs, githubTracker(repo), runner, topiaryCardIds(opts), dryRun);
       } catch (e: any) {
         console.error(`${name}: ${String(e.stderr || e.message).split("\n")[0]}`);
         failed++;
@@ -442,7 +468,8 @@ async function main(argv: string[]): Promise<number> {
         if (docs) rmSync(docs, { recursive: true, force: true });
       }
     }
-    console.log(`sync-tasks: ${failed ? `${failed} problem(s)` : "every ud:build task has a card"}`);
+    const ok = values["dry-run"] ? "dry run, nothing created" : "every ud:build task has a card";
+    console.log(`sync-tasks: ${failed ? `${failed} problem(s)` : ok}`);
     return failed ? 1 : 0;
   }
   if (command === "propose-due") {

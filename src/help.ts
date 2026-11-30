@@ -151,10 +151,14 @@ export const COMMANDS: Command[] = [
     args: "[PROJECT]",
     summary: "make Topiary cards for every ud:build issue's tasks",
     details:
-      "For the host that runs Topiary, since CI runners can't reach it. For each project page whose path: is a Topiary board, reads docs/specs from origin/main and runs spec-to-tasks on every open ud:build issue. A task that already has a card is left alone, and an issue gets one comment naming the cards a run created. Cards start in Ready, so a board with pickup on starts them. `schedule tasks` runs it every 5 minutes.",
-    options: [["--dir DIR", "the Now folder"]],
+      "For the host that runs Topiary, since CI runners can't reach it. For each project page whose path: is a Topiary board, reads docs/specs from origin/main and runs spec-to-tasks on every open ud:build issue. A task that already has a card, or that an open or merged PR names, gets none; a task waiting on one with an open PR waits for a later run. An issue gets one comment naming the cards a run created. Cards start in Ready, so a board with pickup on starts them. `schedule tasks` runs it every 5 minutes.",
+    options: [
+      ["--dir DIR", "the Now folder"],
+      ["--dry-run", "list the cards it would create; create and comment nothing"],
+      ["--triage", "create cards in Triage, where pickup never starts them, as for a backlog"],
+    ],
     env: ["UD_NOW_DIR", "DEV_VAULT"],
-    examples: [["unconscious sync-tasks Silk", "just the Silk page's project"]],
+    examples: [["unconscious sync-tasks Orders --dry-run", "what one project would get"]],
   },
   {
     name: "task-merged",
