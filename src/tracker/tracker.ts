@@ -47,6 +47,7 @@ export interface Change {
 
 export interface Tracker {
   getIssue(ref: string | number): Issue;
+  openIssues(state: State): Issue[];
   setState(issue: Issue, state: State): void;
   addLabel(issue: Issue, label: string): void;
   comment(issue: Issue, body: string): void;

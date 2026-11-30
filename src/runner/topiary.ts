@@ -1,16 +1,22 @@
 import { execFileSync } from "node:child_process";
 import type { Runner } from "./runner.ts";
 
-// The board's task cards that aren't done yet, one `- key: status` line each, for `unconscious next`.
-export function topiaryTaskLines(opts: { cwd: string; board?: string; cli: string }): string[] {
-  try {
-    const out = execFileSync(opts.cli, ["cards", "--json", ...(opts.board ? ["--board", opts.board] : [])], {
+type Topiary = { cwd: string; board?: string; cli: string };
+
+const topiaryJson = (opts: Topiary, args: string[]) =>
+  JSON.parse(
+    execFileSync(opts.cli, [...args, "--json", ...(opts.board ? ["--board", opts.board] : [])], {
       cwd: opts.cwd,
       encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
+      stdio: ["ignore", "pipe", "pipe"],
       timeout: 20_000,
-    });
-    return JSON.parse(out)
+    }),
+  );
+
+// The board's task cards that aren't done yet, one `- key: status` line each, for `unconscious next`.
+export function topiaryTaskLines(opts: Topiary): string[] {
+  try {
+    return topiaryJson(opts, ["cards"])
       .filter((c: any) => /^gh-\d+\/t\d+$/.test(c.idempotencyKey ?? "") && !["done", "archived"].includes(c.status))
       .map((c: any) => `- ${c.idempotencyKey}: ${c.status} (Topiary card ${String(c.id).slice(0, 8)})`);
   } catch {
@@ -18,8 +24,22 @@ export function topiaryTaskLines(opts: { cwd: string; board?: string; cli: strin
   }
 }
 
+// Every keyed card on the board, archived ones included: card id by key.
+export function topiaryCardIds(opts: Topiary): Map<string, string> {
+  return new Map(
+    topiaryJson(opts, ["cards"])
+      .filter((c: any) => c.idempotencyKey)
+      .map((c: any) => [c.idempotencyKey, String(c.id)]),
+  );
+}
+
+// Each board's id, by the path of its repository.
+export function topiaryBoards(cli: string): Map<string, string> {
+  return new Map(topiaryJson({ cwd: process.cwd(), cli }, ["boards"]).map((b: any) => [b.repo, String(b.id)]));
+}
+
 // Topiary: a card is a vessel. `create --key` is idempotent per board.
-export function topiaryRunner(opts: { cwd: string; board?: string; cli: string }): Runner {
+export function topiaryRunner(opts: Topiary): Runner {
   const cli = opts.cli;
   return {
     name: "topiary",
@@ -43,7 +63,9 @@ export function topiaryRunner(opts: { cwd: string; board?: string; cli: string }
       ];
       const out = execFileSync(cli, args, { cwd: opts.cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
       const card = JSON.parse(out);
-      return String(card.id ?? card.card?.id);
+      const id = String(card.id ?? card.card?.id);
+      console.log(`${task.key}\ttopiary ${id}\t${task.title}`);
+      return id;
     },
   };
 }
