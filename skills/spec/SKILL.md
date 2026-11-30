@@ -48,11 +48,13 @@ A question that decides whether a sentence stands gets a slot at the end of it (
 ## 5. Check before handing over
 
 - Every criterion has an id and a settleable claim.
+- Every criterion holds for each caller. Trace every caller from its entry point down to the code the criterion constrains, including the checks that answer before that code runs.
 - No how in the spec: no file names, functions, libraries.
 - Every lifecycle or flow of more than three steps has its Mermaid diagram, and it parses.
 - Every Persona invariant id appears in the plan's Invariants section.
-- Every criterion is covered by at least one task, except `(after deploy)` ones, which no task makes true; the after-deploy job runs them.
+- Every criterion is covered by at least one task, and that task names the test that fails when the criterion breaks. `(after deploy)` criteria are the exception: no task makes them true, and the after-deploy job runs them.
 - `unconscious check-spec` passes, apart from the open markers.
+- A Shadow on a different model family from yours has reviewed the spec and the plan against the source. Give it both files and the domain's code paths, never your reasoning, and ask for: criteria a caller can't reach, inputs to a rule that an actor can type or forge, messages that promise a wrong outcome, and criteria no planned test would catch. Check each finding against the source, then fix it or answer it in the spec.
 - List the open markers and exceptions for the Self.
 
 A domain with no Persona yet gets one first: follow the persona skill (`skills/persona/`). A draft Persona is enough to write a plan against; `check-spec` warns until the Self confirms it, and the Shadow checks its invariants either way. If the Persona has Proposed invariants, ask the Self whether to promote any before you list the plan's invariants.
