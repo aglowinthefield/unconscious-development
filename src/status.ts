@@ -389,11 +389,7 @@ export function replaceSection(text: string, heading: string, body: string): str
 // ---- the command -------------------------------------------------------------------------------
 
 export function nowDir(): string {
-  const candidates = [
-    process.env.UD_NOW_DIR,
-    process.env.DEV_VAULT && join(process.env.DEV_VAULT, "🌀 Now"),
-    join(homedir(), "Documents/somewhere.garden/🌀 Now"),
-  ];
+  const candidates = [process.env.UD_NOW_DIR, process.env.DEV_VAULT && join(process.env.DEV_VAULT, "🌀 Now")];
   const dir = candidates.find((d) => d && existsSync(d));
   if (!dir) throw new Error(`no 🌀 Now folder; set UD_NOW_DIR`);
   return dir;

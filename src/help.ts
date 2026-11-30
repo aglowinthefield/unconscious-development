@@ -385,7 +385,6 @@ export function help(args: string[]): number {
     return 0;
   }
   const near = suggest(name);
-  // The same line as the topiary CLI and impression (house-style references/cli.md).
   console.error(
     `unconscious: Unknown command: ${name}.${near ? ` Did you mean ${near}?` : ""} Run unconscious help to see them all.`,
   );

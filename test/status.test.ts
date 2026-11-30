@@ -112,11 +112,11 @@ test("a red main is stuck, and specs show task progress", () => {
 
 test("the index table counts per project, and only its section is replaced", () => {
   const table = renderProjects([
-    { name: "Silk", file: "silk.md", snapshot: snap({ mine: [pr({ checks: "failing" })] }) },
-    { name: "Mu", file: "mu.md", snapshot: null, error: "HTTP 404" },
+    { name: "Api", file: "api.md", snapshot: snap({ mine: [pr({ checks: "failing" })] }) },
+    { name: "Web", file: "web.md", snapshot: null, error: "HTTP 404" },
   ]);
-  assert.match(table, /\| \[\[silk\\\|Silk\]\] \|  \| 1 \|  \| green \| run `propose` \|/);
-  assert.match(table, /\| \[\[mu\\\|Mu\]\] \| \| \| \| unknown \|/);
+  assert.match(table, /\| \[\[api\\\|Api\]\] \|  \| 1 \|  \| green \| run `propose` \|/);
+  assert.match(table, /\| \[\[web\\\|Web\]\] \| \| \| \| unknown \|/);
   assert.doesNotMatch(table, /HTTP 404/);
   const index = "## This session\n\nmine\n\n## Projects\n\nold table\n\n## Notes\n\nkeep\n";
   assert.equal(
@@ -144,7 +144,7 @@ test("the index shows each page's first proposal, short and table-safe", () => {
     "[#7342](https://github.com/o/r/issues/7342): 176 dead jobs, alert firing since 19 Nov",
   );
   assert.equal(firstProposal("## Ready\n\nx\n"), undefined);
-  const table = renderProjects([{ name: "Silk", file: "silk.md", snapshot: snap(), next: firstProposal(page) }]);
+  const table = renderProjects([{ name: "Api", file: "api.md", snapshot: snap(), next: firstProposal(page) }]);
   assert.match(table, /\| green \| \[#6680\]/);
 });
 

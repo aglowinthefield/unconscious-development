@@ -1,6 +1,6 @@
 ---
 name: build
-description: "Build an approved spec's next task in this session. Takes an issue id, picks the next task from its plan, opens the task's worktree (stacked on an unmerged parent), sends a Creator, then a Shadow and a Trickster, and opens the task's PR. Use when the user says \"/build 6983\", \"build 6983\", \"build gh-6983/t2\", \"do the next task of 6983\", or wants an approved spec's tasks done without Topiary."
+description: "Build an approved spec's next task in this session. Takes an issue id, picks the next task from its plan, opens the task's worktree (stacked on an unmerged parent), sends a Creator, then a Shadow and a Trickster, and opens the task's PR. Use when the user says \"/build 42\", \"build 42\", \"build gh-42/t2\", \"do the next task of 42\", or wants an approved spec's tasks done without Topiary."
 ---
 
 # Build
@@ -9,7 +9,7 @@ Takes an approved issue to one task's PR, from an interactive session. You dispa
 
 ## 1. Find the issue and its tasks
 
-The argument is an issue (`6983`, `owner/repo#6983`, a URL), optionally with a task (`t2`, `gh-6983/t2`). Find the repo and checkout as the `issue` skill's step 1 does.
+The argument is an issue (`42`, `owner/repo#42`, a URL), optionally with a task (`t2`, `gh-42/t2`). Find the repo and checkout as the `issue` skill's step 1 does.
 
 From the checkout's main worktree, `git fetch origin`, then run `unconscious spec-to-tasks <n> --runner session --repo <repo>` (`bin/unconscious` in the repo this skill belongs to: `readlink -f` this skill's directory, then up two). It refuses unless the issue is `ud:build` and its spec is approved and passes `check-spec`; if it refuses, say why and stop. Each task it prints starts `===== gh-<n>/tK: <title>`, may have a `Start after:` line, and the rest is the task's body.
 
