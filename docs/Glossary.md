@@ -49,4 +49,4 @@ All of these live in the project repo.
 | `spec-to-tasks` | Turns an issue's plan (or a trivial issue's body) into tasks for the runner. |
 | `on-merge` | After a spec PR merges, moves its issue to `ud:build` and runs `spec-to-tasks`. |
 | `task-merged` | After a task PR merges, checks whether every task of its issue has merged. If so, marks the spec `built`, removes the plan, and closes the issue or moves it to `ud:verify`. |
-| Now page | `🌀 Now/<project>.md` in an Obsidian vault: what's waiting on you, stuck, in flight and ready, rebuilt by `status-page`. Parked. |
+| Now page | `🌀 Now/<project>.md`, or `🌀 Now/<project>/<project>.md`, in an Obsidian vault: what's waiting on you, stuck, in flight and ready, rebuilt by `status-page`. Parked. |

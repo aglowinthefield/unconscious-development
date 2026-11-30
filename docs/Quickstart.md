@@ -66,7 +66,7 @@ When the last task's PR merges, the workflow marks the spec `built`, removes the
 
 ## Optional extras
 
-- **Now pages.** In an Obsidian vault, a `🌀 Now/<project>.md` page with `repo: <owner>/<repo>` in its frontmatter gets rebuilt by `bin/unconscious status-page`, showing what's waiting on you, stuck, in flight and ready. Set `UD_NOW_DIR` to that folder.
+- **Now pages.** In an Obsidian vault, a `🌀 Now/<project>.md` page (or `🌀 Now/<project>/<project>.md`) with `repo: <owner>/<repo>` in its frontmatter gets rebuilt by `bin/unconscious status-page`, showing what's waiting on you, stuck, in flight and ready. Set `UD_NOW_DIR` to that folder.
 - **The Magician.** `bin/unconscious propose` writes the Proposed next section of each Now page.
 - **Topiary.** To have tasks become Topiary cards instead of job-log lines, run the workflow on a runner that can reach your board, and set `UD_RUNNER: topiary` and `TOPIARY_URL` in it.
 - **Updating.** The workflow's `UD_REF` is `main`, so CI runs this repo's latest commit. To hold a project on one version, set `UD_REF` to a commit.
