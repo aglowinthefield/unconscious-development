@@ -49,6 +49,7 @@ A question that decides whether a sentence stands gets a slot at the end of it (
 
 - Every criterion has an id and a settleable claim.
 - No how in the spec: no file names, functions, libraries.
+- Every lifecycle or flow of more than three steps has its Mermaid diagram, and it parses.
 - Every Persona invariant id appears in the plan's Invariants section.
 - Every criterion is covered by at least one task, except `(after deploy)` ones, which no task makes true; the after-deploy job runs them.
 - `unconscious check-spec` passes, apart from the open markers.
