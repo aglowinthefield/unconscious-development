@@ -3,10 +3,6 @@ status: proposed
 decided: 2026-11-10
 revised: 2026-11-12
 scope: cross-project
-supersedes:
-  - "[[Agent team design]]"
-  - "[[Agent team compositions]]"
-  - "[[Agent team compositions (archetypes)]]"
 ---
 
 Settled by interview on 2026-11-10, reframed around a cast of Jungian archetypes on 2026-11-11.
