@@ -9,7 +9,7 @@ The dispatchable cast of [[Unconscious Development]], as agent files for the har
 | [[shadow]] | inherit | high | no |
 | [[trickster]] | inherit | high | scratch only |
 
-`inherit` means the session's model. The Shadow and Trickster are never on a weaker model than the Creator and always think harder. A dispatch may lower the Creator to `low` for a small task (Q34's limits) and raise the Explorer to `medium` when the answer means piecing evidence together. It may not lower the Shadow or Trickster.
+`inherit` means the session's model. The Shadow and Trickster are never on a weaker model than the Creator and always think harder. A dispatch may lower the Creator to `low` for a small task and raise the Explorer to `medium` when the answer means piecing evidence together. It may not lower the Shadow or Trickster.
 
 Where the harness can reach more than one model family, send the Shadow and Trickster on a different family from the one that wrote the change (Claude-written work reviewed by GPT, and the reverse), at that family's strongest model. A reviewer from the Creator's family tends to share its blind spots. The role files keep `inherit` so they work on any install; choose the reviewer's model at dispatch.
 

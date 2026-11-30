@@ -51,7 +51,7 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 
 ## Parked
 
-The Magician (`propose`), `status-page`, the vault mirror, and the `schedule` timers stay in the code, but they're off until the vault's role is decided. Leave `schedule` off. [Who owns what](docs/Who%20owns%20what.md) lists what else is parked.
+The Magician (`propose`), `status-page`, the vault mirror, and the `schedule` timers stay in the code, but they're off until the vault's role is decided. Leave `schedule` off.
 
 ## Skills
 
@@ -95,9 +95,7 @@ Card images: Rider-Waite deck, 1909, public domain, via Wikimedia Commons.
 - [Quickstart](docs/Quickstart.md): one change from issue to merged PR.
 - [Glossary](docs/Glossary.md): what each name means.
 - [Development flow](docs/Development%20flow.md): the full loop as a diagram.
-- [Who owns what](docs/Who%20owns%20what.md): how UD, Topiary, and Impression split the work, and where state lives.
 - [Unconscious Development](docs/Unconscious%20Development.md): the design doc. Decisions leave it as they get their own file under `docs/`.
-- `docs/archive/`: the interview and drafts the design grew from. Reference only.
 
 ## Working on UD
 
