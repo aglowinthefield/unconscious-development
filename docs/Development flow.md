@@ -103,4 +103,3 @@ The purple steps are yours. Everything else runs without you.
 ## Decided since
 
 - A task is done when a merged PR names its key, or its plan box is ticked. `task-merged` finishes the issue from that.
-- How UD, Topiary, and Impression split the work, and where state lives: see [[Who owns what]].
