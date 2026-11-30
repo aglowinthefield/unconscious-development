@@ -1,6 +1,6 @@
 ---
 name: issue
-description: "Start the spec flow from an issue id. Finds the issue's repo and domain, opens the `spec/<issue>` worktree, and turns this session into that domain's Ruler. Use when the user says \"/issue 6686\", \"issue 6686\", \"spec #6686\", \"start 6686\", or gives an issue URL to spec."
+description: "Start the spec flow from an issue id. Finds the issue's repo and domain, opens the `spec/<issue>` worktree, and turns this session into that domain's Ruler. Use when the user says \"/issue 42\", \"issue 42\", \"spec #42\", \"start 42\", or gives an issue URL to spec."
 ---
 
 # Issue
@@ -9,7 +9,7 @@ Takes an issue id to a Ruler drafting its spec, in this session. You set the sta
 
 ## 1. Find the issue
 
-The argument is a number (`6686`, `#6686`), `owner/repo#6686`, or an issue URL. With a bare number, the repo is the current directory's `origin` remote. Outside a project repo, take the repo and its checkout from the `🌀 Now/` pages (`$UD_NOW_DIR`, else `$DEV_VAULT/🌀 Now`, else `~/Documents/somewhere.garden/🌀 Now`): frontmatter `repo:` and `path:`. If more than one page could own the number, ask which.
+The argument is a number (`42`, `#42`), `owner/repo#42`, or an issue URL. With a bare number, the repo is the current directory's `origin` remote. Outside a project repo, take the repo and its checkout from the `🌀 Now/` pages (`$UD_NOW_DIR`, else `$DEV_VAULT/🌀 Now`): frontmatter `repo:` and `path:`. If more than one page could own the number, ask which.
 
 Read it: `gh issue view <n> -R <repo> --json number,url,title,body,labels,state,comments`. Stop and say why when:
 

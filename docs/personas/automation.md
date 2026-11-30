@@ -49,5 +49,5 @@ What this domain refuses. Each id is written in full as `automation/I1` elsewher
 ## How to run things here
 
 - `npm test`, `npm run typecheck` and `npm run lint`. CI runs all three.
-- For GitHub behaviour (409s, review threads, workflow concurrency), use the private scratch repo `aglowinthefield/ud-state-scratch`. Never use a project repo.
+- For GitHub behaviour (409s, review threads, workflow concurrency), use a private scratch repo. Never use a project repo.
 - For ordering questions, write a TLA+ model and run `timeout 300 npx -y everystate@0.4.1 Flow.tla`, as the Trickster's role says.

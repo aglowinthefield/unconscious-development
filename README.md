@@ -57,9 +57,9 @@ The Magician (`propose`), `status-page`, the vault mirror, and the `schedule` ti
 
 `enable` installs these. In pi, `/issue` and `/build` are also slash commands.
 
-- `issue`: starts the spec flow from an issue id, as in `/issue 6686`. It opens the `spec/<issue>` worktree and makes the session that domain's Ruler.
+- `issue`: starts the spec flow from an issue id, as in `/issue 42`. It opens the `spec/<issue>` worktree and makes the session that domain's Ruler.
 - `spec`: writes the acceptance criteria, as issue criteria for a small change or as a spec and plan.
-- `build`: builds an approved spec's next task in this session, as in `/build 6983`. It sends a Creator, a Shadow, and a Trickster, then opens the task's PR. Use it instead of Topiary cards.
+- `build`: builds an approved spec's next task in this session, as in `/build 42`. It sends a Creator, a Shadow, and a Trickster, then opens the task's PR. Use it instead of Topiary cards.
 - `persona`: drafts a domain's Persona from the code, and promotes the invariants that reviews propose.
 - `propose`: the Magician. Writes the Proposed next section of a Now page. Parked.
 

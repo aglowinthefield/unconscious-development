@@ -192,14 +192,14 @@ test("spec-to-tasks builds one keyed task per plan task", () => {
 
 test("trivial issues carry their criteria in the body", () => {
   assert.deepEqual(
-    checkIssueBody("#9", "Fix the typo.\n\n## Acceptance criteria\n\n- AC1: The footer says Silk.\n"),
+    checkIssueBody("#9", "Fix the typo.\n\n## Acceptance criteria\n\n- AC1: The footer says Acme.\n"),
     [],
   );
   assert.deepEqual(
     checkIssueBody("#9", "Fix the typo.").map((p) => p.message),
     ['issue body has no "## Acceptance criteria"'],
   );
-  const t = taskFromIssue({ ...issue, body: "## Acceptance criteria\n\n- AC1: The footer says Silk.\n" });
+  const t = taskFromIssue({ ...issue, body: "## Acceptance criteria\n\n- AC1: The footer says Acme.\n" });
   assert.equal(t.key, "gh-412/t1");
-  assert.match(t.body, /- AC1: The footer says Silk\./);
+  assert.match(t.body, /- AC1: The footer says Acme\./);
 });
