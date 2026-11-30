@@ -44,7 +44,7 @@ Send one Creator subagent (`creator`) with the task's body, the worktree path, a
 
 Send a Shadow (`shadow`) with the task's criteria (its `## Criteria` section, plus its `## Invariants` line and the Persona path) and the worktree path, and tell it the diff is `git diff <base>...HEAD` there. Give it nothing from the Creator's report. Where the harness can reach another model family, send the Shadow and Trickster on it, as `docs/roles/Roles.md` says.
 
-- `unmet`: send the Creator again with those criteria and the Shadow's evidence, then the Shadow again. Two rounds at most. A criterion still unmet after two rounds needs a clarification only the Self can give: the criterion reads two ways, the plan's design doesn't fit, or each fix turns up a new finding. Stop there and don't push; step 8 asks for it.
+- `unmet`: send the Creator again with those criteria and the Shadow's evidence, then the Shadow again. Keep going while the rounds converge: each round leaves fewer or smaller findings, and the new ones are fallout from the last fix rather than fresh problems. A big change can take several rounds. Stop when a round doesn't converge: a criterion comes back unmet for the same reason after a fix, the findings don't shrink, the Creator and Shadow read a criterion differently, or the plan's design doesn't fit. That needs a clarification only the Self can give. Don't push; step 8 asks for it.
 - `needs-run` and ordering questions: send a Trickster (`trickster`) with those criteria and questions, the Shadow's instructions for each, the worktree path and the Persona path. A `fail` goes back to the Creator like an `unmet`; a `blocked` goes in the report.
 - Proposed invariants: the Creator adds them to the Persona, as its role says.
 
@@ -64,7 +64,7 @@ On a task that has an open PR: reuse its worktree and branch, read its review th
 
 ## 8. Report
 
-The task and PR link, its base, each criterion's verdict, anything blocked or unmet, and the next task this issue has (or that it was the last). When you stopped at the round limit, there's no PR yet: say that you stopped because clarifications are needed, and for each unmet criterion ask the question the Self must answer, with the readings or options and your pick. Then stop. The Self runs `/build <n>` again for the next one.
+The task and PR link, its base, each criterion's verdict, anything blocked or unmet, and the next task this issue has (or that it was the last). When you stopped because the rounds didn't converge, there's no PR yet: say that you stopped because clarifications are needed, and for each unmet criterion ask the question the Self must answer, with the readings or options and your pick. Then stop. The Self runs `/build <n>` again for the next one.
 
 If the task fixed stored data that broke a rule the code assumed (it needed a backfill, merged two definitions of one rule, routed a write through a normalizer, fixed a collation fold, a stale reader or twins), run the `data-hygiene` skill in sweep mode for that rule before you report, and put its report path in yours. It's read-only and files nothing.
 
