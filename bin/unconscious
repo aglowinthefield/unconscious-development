@@ -270,9 +270,40 @@ UNIT
   echo "propose runs daily at ${UD_PROPOSE_HOUR:-7}:00, and after the host was down then; log: journalctl --user -u unconscious-propose"
   echo "a project whose Do next is done gets its own propose; log: journalctl --user -u 'unconscious-propose@*'"
 }
+# sync-tasks every 5 minutes, on the host that runs Topiary. A failed run shows in systemctl and
+# the journal, and the next run retries, since every card is keyed.
+schedule_tasks() {
+  local dir="$1"
+  [ "$(uname)" = Linux ] || { echo "schedule tasks is for the Linux host that runs Topiary" >&2; exit 2; }
+  mkdir -p "$systemd_dir"
+  cat > "$systemd_dir/unconscious-sync-tasks.service" <<UNIT
+[Unit]
+Description=Unconscious Development: sync-tasks
+
+[Service]
+Type=oneshot
+ExecStart=$ud_root/bin/unconscious sync-tasks
+Environment="PATH=$PATH"
+Environment="UD_NOW_DIR=$dir"
+UNIT
+  cat > "$systemd_dir/unconscious-sync-tasks.timer" <<UNIT
+[Unit]
+Description=Unconscious Development: sync-tasks every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=300
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl --user daemon-reload
+  systemctl --user enable --now unconscious-sync-tasks.timer >/dev/null
+  echo "sync-tasks runs every 5 minutes for the projects in $dir; log: journalctl --user -u unconscious-sync-tasks"
+}
 schedule_systemd_off() {
   local name
-  for name in status-page questions propose; do
+  for name in status-page questions propose sync-tasks; do
     systemctl --user disable --now "unconscious-$name.timer" >/dev/null 2>&1 || true
     rm -f "$systemd_dir/unconscious-$name.timer" "$systemd_dir/unconscious-$name.service"
   done
@@ -337,6 +368,10 @@ PLIST
       done
       echo "status-page runs every 15 minutes into $dir; log: ~/Library/Logs/unconscious-status-page.log"
       echo "propose runs daily at ${UD_PROPOSE_HOUR:-7}:00; log: ~/Library/Logs/unconscious-propose.log" ;;
+    tasks)
+      local dir="${UD_NOW_DIR:-}"
+      [ -n "$dir" ] || dir="$(node --disable-warning=ExperimentalWarning -e 'import("'"$ud_root"'/src/status.ts").then(m => console.log(m.nowDir()))')"
+      schedule_tasks "$dir" ;;
     mirror)
       # Only the vault links, for the machine you read the vault on while another host runs the rest.
       [ "$(uname)" = Darwin ] || { echo "schedule mirror is for the Mac you read the vault on" >&2; exit 2; }

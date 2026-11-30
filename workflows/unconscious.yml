@@ -7,9 +7,9 @@
 #               ud:build and runs spec-to-tasks.
 # spec-to-tasks when you label an issue ud:build by hand (the trivial tier).
 #
-# Tasks go to the runner. With no runner reachable from Actions, the session runner prints each
-# task to the log for a person to start. To create Topiary cards instead, run this on a runner that
-# can reach the board and set UD_RUNNER: topiary plus TOPIARY_URL.
+# Tasks go to the runner. Actions can't usually reach Topiary, so the session runner prints each
+# task to the log. On the host that runs Topiary, `unconscious schedule tasks` turns every ud:build
+# issue's tasks into cards within 5 minutes.
 name: unconscious
 
 on:

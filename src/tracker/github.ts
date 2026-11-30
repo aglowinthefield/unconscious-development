@@ -81,6 +81,23 @@ export function githubTracker(repo: string): Tracker {
       const n = m ? m[1] : String(ref).replace(/^#/, "");
       return toIssue(JSON.parse(gh(["issue", "view", n, "-R", repo, "--json", "number,url,title,body,labels,state"])));
     },
+    openIssues(state: State) {
+      const out = gh([
+        "issue",
+        "list",
+        "-R",
+        repo,
+        "--label",
+        LABELS[state],
+        "--state",
+        "open",
+        "--limit",
+        "1000",
+        "--json",
+        "number,url,title,body,labels,state",
+      ]);
+      return JSON.parse(out).map(toIssue);
+    },
     setState(issue, state: State) {
       const label = LABELS[state];
       ensureLabel(label);

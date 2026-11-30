@@ -75,10 +75,10 @@ export const COMMANDS: Command[] = [
   {
     name: "schedule",
     group: "Set up",
-    args: "on|mirror|off",
+    args: "on|mirror|tasks|off",
     summary: "run the background jobs with launchd or systemd",
     details:
-      "status-page every 15 minutes and propose daily at 07:00. Both are parked, so leave this off. After each status-page, a project whose Do next is done gets its own propose run (see propose-due). The jobs keep the PATH, Now folder and UD_HARNESS of the shell that turned them on. `mirror` runs only `mirror`, every 15 minutes, for a machine that reads the vault while another host runs the rest. With no argument, says whether it's on.",
+      "status-page every 15 minutes and propose daily at 07:00. Both are parked, so leave this off. After each status-page, a project whose Do next is done gets its own propose run (see propose-due). The jobs keep the PATH, Now folder and UD_HARNESS of the shell that turned them on. `mirror` runs only `mirror`, every 15 minutes, for a machine that reads the vault while another host runs the rest. `tasks` runs sync-tasks every 5 minutes, on the Linux host that runs Topiary, and leaves the other jobs alone. With no argument, says whether it's on.",
     examples: [
       ["unconscious schedule on", ""],
       ["tail -f ~/Library/Logs/unconscious-status-page.log", "watch a job"],
@@ -144,6 +144,17 @@ export const COMMANDS: Command[] = [
       ["--board ID", ""],
       ...ROOT_REPO,
     ],
+  },
+  {
+    name: "sync-tasks",
+    group: "Specs and tasks",
+    args: "[PROJECT]",
+    summary: "make Topiary cards for every ud:build issue's tasks",
+    details:
+      "For the host that runs Topiary, since CI runners can't reach it. For each project page whose path: is a Topiary board, reads docs/specs from origin/main and runs spec-to-tasks on every open ud:build issue. A task that already has a card is left alone, and an issue gets one comment naming the cards a run created. Cards start in Ready, so a board with pickup on starts them. `schedule tasks` runs it every 5 minutes.",
+    options: [["--dir DIR", "the Now folder"]],
+    env: ["UD_NOW_DIR", "DEV_VAULT"],
+    examples: [["unconscious sync-tasks Silk", "just the Silk page's project"]],
   },
   {
     name: "task-merged",

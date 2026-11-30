@@ -40,10 +40,11 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 | `init` | Sets a repo up: `docs/specs/`, a draft Persona, and the CI workflows. Never overwrites a file. |
 | `enable`, `disable` | Install or remove the cast in pi and Claude Code. |
 | `status` | Shows what's installed and which background jobs are on. |
-| `schedule on\|mirror\|off` | Runs the background jobs with launchd (macOS) or systemd (Linux). |
+| `schedule on\|mirror\|tasks\|off` | Runs the background jobs with launchd (macOS) or systemd (Linux). |
 | `check-spec` | Checks the specs and plans in `docs/specs/`. With `--pr N`, explains a failure in a PR comment. |
 | `spec-to-tasks N` | Turns issue N's plan into tasks, in Topiary if installed, otherwise printed. |
 | `on-merge` | After a spec merges, marks its issue `ud:build` and creates its tasks. CI runs it. |
+| `sync-tasks` | On the host that runs Topiary, makes a card for every `ud:build` issue's tasks. `schedule tasks` runs it. |
 | `task-merged` | After the last task PR of an issue merges, marks the spec built and closes the issue. CI runs it. |
 | `review N` | The Shadow reviews PR N against its criteria. |
 | `propose` | Parked. The Magician writes the Proposed next section of each Now page. |

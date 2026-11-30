@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { parseArgs } from "node:util";
 import {
   checkFiles,
@@ -19,7 +19,7 @@ import {
 import { taskFromIssue, tasksFromPlan } from "./tasks.ts";
 import { githubTracker, LABELS, repoFromRemote } from "./tracker/github.ts";
 import { STATES, stateOf, type Issue, type Tracker } from "./tracker/tracker.ts";
-import { topiaryRunner, topiaryTaskLines } from "./runner/topiary.ts";
+import { topiaryBoards, topiaryCardIds, topiaryRunner, topiaryTaskLines } from "./runner/topiary.ts";
 import { sessionRunner } from "./runner/session.ts";
 import type { Runner, TaskInput } from "./runner/runner.ts";
 import { gather, isTransient, mainLine, nowDir, projectPages, renderOwned, statusPage } from "./status.ts";
@@ -111,9 +111,7 @@ function specToTasks(root: string, tracker: Tracker, issue: Issue, runner: Runne
   }
   const ids = new Map<string, string>();
   for (const t of tasks) {
-    const id = runner.createTask(t, ids);
-    ids.set(t.key, id);
-    if (runner.name !== "session") console.log(`${t.key}\t${runner.name} ${id}\t${t.title}`);
+    ids.set(t.key, runner.createTask(t, ids));
   }
   return tasks;
 }
@@ -158,6 +156,59 @@ export function onMerge(root: string, tracker: Tracker, runner: Runner, base: st
       console.log(`#${issue.number} → ${LABELS["ready-for-agent"]} (${rel})`);
     }
     specToTasks(root, tracker, issue, runner, false);
+  }
+}
+
+// The Topiary host's half of on-merge. CI runners can't reach Topiary, so on-merge there flips the
+// issue to ud:build and prints its tasks; this turns every open ud:build issue's tasks into cards.
+// `cards` holds the board's keyed cards: a task that has one is left alone, so a rerun creates only
+// what's missing, and an issue gets one comment per run that created any. Returns the failures.
+export function syncProject(root: string, tracker: Tracker, runner: Runner, cards: Map<string, string>): number {
+  let failed = 0;
+  for (const issue of tracker.openIssues("ready-for-agent")) {
+    const created: string[] = [];
+    const once: Runner = {
+      name: runner.name,
+      createTask(task, ids) {
+        const have = cards.get(task.key);
+        if (have) return have;
+        const id = runner.createTask(task, ids);
+        cards.set(task.key, id);
+        created.push(`\`${task.key}\` (card ${id.slice(0, 8)})`);
+        return id;
+      },
+    };
+    try {
+      specToTasks(root, tracker, issue, once, false);
+    } catch (e: any) {
+      console.error(`#${issue.number}: ${String(e.stderr || e.message).split("\n")[0]}`);
+      failed++;
+    }
+    if (!created.length) continue;
+    try {
+      tracker.comment(issue, `Topiary cards created: ${created.join(", ")}.`);
+    } catch (e: any) {
+      console.error(`#${issue.number}: comment not posted: ${String(e.stderr || e.message).split("\n")[0]}`);
+    }
+  }
+  return failed;
+}
+
+// The checkout's docs/specs and docs/personas at origin/main, in a temporary folder the caller
+// removes, so a stale or dirty working tree never decides which tasks exist. Empty when main has
+// neither, which still serves a trivial-tier issue.
+function specsAtMain(checkout: string): string {
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: checkout, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 << 20 });
+  git("fetch", "-q", "origin", "main");
+  const paths = ["docs/specs", "docs/personas"].filter((p) => git("ls-tree", "origin/main", p).length);
+  const dir = mkdtempSync(join(tmpdir(), "ud-sync-"));
+  try {
+    if (paths.length) execFileSync("tar", ["-x", "-C", dir], { input: git("archive", "origin/main", ...paths) });
+    return dir;
+  } catch (e) {
+    rmSync(dir, { recursive: true, force: true });
+    throw e;
   }
 }
 
@@ -366,6 +417,32 @@ async function main(argv: string[]): Promise<number> {
       if (problems.length) failed++;
     }
     console.log(`mirror: ${failed ? `${failed} project(s) had problems` : "every vault mirror is at origin/main"}`);
+    return failed ? 1 : 0;
+  }
+  if (command === "sync-tasks") {
+    const cli = topiaryCli();
+    if (!cli) throw new Refusal("sync-tasks needs the topiary CLI on the path");
+    const boards = topiaryBoards(cli);
+    const dir = values.dir ? resolve(values.dir) : nowDir();
+    let failed = 0;
+    for (const { name, repo, fm } of projectPages(dir, positionals[0])) {
+      if (typeof fm.path !== "string") continue;
+      const checkout = fm.path.replace(/^~(?=\/)/, homedir());
+      const board = boards.get(checkout);
+      if (!board) continue; // no board here, so this project's tasks stay with /build
+      let docs: string | null = null;
+      try {
+        docs = specsAtMain(checkout);
+        const opts = { cwd: checkout, board, cli };
+        failed += syncProject(docs, githubTracker(repo), topiaryRunner(opts), topiaryCardIds(opts));
+      } catch (e: any) {
+        console.error(`${name}: ${String(e.stderr || e.message).split("\n")[0]}`);
+        failed++;
+      } finally {
+        if (docs) rmSync(docs, { recursive: true, force: true });
+      }
+    }
+    console.log(`sync-tasks: ${failed ? `${failed} problem(s)` : "every ud:build task has a card"}`);
     return failed ? 1 : 0;
   }
   if (command === "propose-due") {
