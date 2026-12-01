@@ -5,6 +5,8 @@
 #              `built`, removes its plan, and closes the issue, or moves it to `ud:verify` when the
 #              spec has after-deploy criteria. Where the branch refuses a push, the spec change comes
 #              as a PR instead; pass --via-pr to always do that.
+#              Once a day, and when run by hand, it sweeps every open ud:build and ud:human issue
+#              instead, finishing any a push missed: a failed run, or tasks merged before this file.
 #
 # A PR opened with this job's GITHUB_TOKEN runs no workflows, so its checks never start. If your
 # default branch needs checks to merge, add a repository secret UD_PR_TOKEN (a GitHub App or
@@ -17,6 +19,9 @@ name: unconscious tasks
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -46,7 +51,11 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          .ud/bin/unconscious task-merged --base "$BEFORE" --head "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            .ud/bin/unconscious task-merged --base "$BEFORE" --head "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"
+          else
+            .ud/bin/unconscious task-merged --sweep --repo "$GITHUB_REPOSITORY"
+          fi
         env:
           BEFORE: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
