@@ -116,32 +116,44 @@ function specToTasks(root: string, tracker: Tracker, issue: Issue, runner: Runne
   return tasks;
 }
 
+// How many merges back on-merge looks for an approved spec whose issue was never flipped.
+const LOOKBACK_MERGES = 50;
+
 // After a merge to main: every approved spec the merge touched flips its plan's issue to
-// ready-for-agent and gets its tasks.
+// ready-for-agent and gets its tasks. A run can miss its range: a workflow concurrency group keeps
+// one waiting run and cancels the one before it, so a merge-queue batch of three loses the middle
+// push. So each run also takes approved specs from the last LOOKBACK_MERGES merges whose issue
+// has no state yet; an issue that has one was flipped by an earlier run and is left alone.
 export function onMerge(root: string, tracker: Tracker, runner: Runner, base: string, head: string) {
-  const changed = execFileSync("git", ["diff", "--name-only", `${base}..${head}`, "--", "docs/specs"], {
-    cwd: root,
-    encoding: "utf8",
-  })
-    .split("\n")
-    .filter((f) => f.endsWith(".md"));
-  const specs = [...new Set(changed.map((f) => (isPlan(f) ? specPathFor(f) : f)))]
-    .map((f) => join(root, f))
-    .filter((p) => existsSync(p) && readSpec(p).status === "approved");
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8" })
+      .split("\n")
+      .filter((f) => f.endsWith(".md"));
+  const approved = (files: string[]) =>
+    [...new Set(files.map((f) => (isPlan(f) ? specPathFor(f) : f)))]
+      .map((f) => join(root, f))
+      .filter((p) => existsSync(p) && readSpec(p).status === "approved");
+  const inRange = approved(git("diff", "--name-only", `${base}..${head}`, "--", "docs/specs"));
+  const recent = approved(
+    git("log", "--first-parent", `-n${LOOKBACK_MERGES}`, "--name-only", "--format=", head, "--", "docs/specs"),
+  ).filter((p) => !inRange.includes(p));
+  const specs = [...inRange, ...recent];
   if (!specs.length) return console.log("no approved spec changed; nothing to flip");
   for (const specPath of specs) {
+    const earlier = recent.includes(specPath);
     const planPath = planPathFor(specPath);
     if (!existsSync(planPath)) {
-      console.error(`${specPath}: approved with no plan; skipped`);
+      if (!earlier) console.error(`${specPath}: approved with no plan; skipped`);
       continue;
     }
     const issueRef = errorsIn(checkFiles(root, [planPath])).length ? null : readPlan(planPath).issue;
     if (!issueRef) {
-      console.error(`${planPath}: fails check-spec; skipped`);
+      if (!earlier) console.error(`${planPath}: fails check-spec; skipped`);
       continue;
     }
     const issue = tracker.getIssue(issueRef);
     const rel = specPath.slice(root.length + 1);
+    if (earlier && (!issue.open || ![null, "needs-spec"].includes(stateOf(issue)))) continue;
     if (!issue.open || stateOf(issue) === "verifying") {
       console.log(`#${issue.number} is already ${issue.open ? LABELS.verifying : "closed"}; not flipping`);
       continue;
