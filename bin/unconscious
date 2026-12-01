@@ -25,17 +25,19 @@ open(path, "a").write("\n")
 PY
 }
 
-# Links an earlier version made to a skill that's since been removed, such as propose.
+# Links an earlier version made to a skill or role that's since been removed, such as propose or
+# the Sage.
 prune_links() {
   local l
   for l in "$1"/*; do
     [ -L "$l" ] || continue
-    case "$(readlink "$l")" in "$ud_root"/skills/*) [ -e "$l" ] || rm "$l" ;; esac
+    case "$(readlink "$l")" in "$ud_root"/skills/* | "$ud_root"/docs/roles/*) [ -e "$l" ] || rm "$l" ;; esac
   done
 }
 
 enable() {
   mkdir -p "$agents_dir" "$skills_dir"
+  prune_links "$agents_dir"
   prune_links "$skills_dir"
   for f in "$ud_root"/docs/roles/*.md; do
     grep -q '^name: ' "$f" || continue  # role files only, not Roles.md
@@ -82,6 +84,10 @@ if not p: d.pop("pi", None)'; fi
 enable_claude() {
   mkdir -p "$claude_agents" "$claude_skills"
   prune_links "$claude_skills"
+  local f
+  for f in "$claude_agents"/*.md; do # a role an earlier enable wrote that's since been removed
+    [ -f "$f" ] && grep -qF "$claude_mark" "$f" && [ ! -f "$ud_root/docs/roles/$(basename "$f")" ] && rm "$f"
+  done
   python3 - "$ud_root/docs/roles" "$claude_agents" "$claude_mark" <<'PY'
 import os, re, sys
 roles, out, mark = sys.argv[1:]
