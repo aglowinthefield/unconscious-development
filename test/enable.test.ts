@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +25,7 @@ function run(harnesses: string[]) {
   const ud = (...args: string[]) => execFileSync(cli, args, { env, encoding: "utf8", stdio: "pipe" });
   const pi = () => existsSync(join(home, ".pi/agent/agents/unconscious/shadow.md"));
   const claude = () => existsSync(join(home, ".claude/agents/shadow.md"));
-  return { ud, pi, claude };
+  return { ud, pi, claude, home };
 }
 
 test("enable installs into every harness on PATH", () => {
@@ -58,4 +58,25 @@ test("disable removes the cast from both harnesses, and works where only one was
   claudeOnly.ud("enable");
   claudeOnly.ud("disable");
   assert.deepEqual([claudeOnly.pi(), claudeOnly.claude()], [false, false]);
+});
+
+test("enable and disable remove a link to a skill that no longer exists, and leave other links", () => {
+  const { ud, home } = run(["claude"]);
+  const skills = join(home, ".claude/skills");
+  mkdirSync(skills, { recursive: true });
+  const ours = join(dirname(cli), "..", "skills");
+  symlinkSync(join(ours, "propose"), join(skills, "propose"));
+  symlinkSync(join(home, "elsewhere"), join(skills, "someone-elses"));
+  const linked = (name: string) => {
+    try {
+      return lstatSync(join(skills, name)).isSymbolicLink();
+    } catch {
+      return false;
+    }
+  };
+  ud("enable");
+  assert.deepEqual([linked("propose"), linked("someone-elses"), linked("spec")], [false, true, true]);
+  symlinkSync(join(ours, "propose"), join(skills, "propose"));
+  ud("disable");
+  assert.deepEqual([linked("propose"), linked("someone-elses"), linked("spec")], [false, true, false]);
 });

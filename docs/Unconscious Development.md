@@ -7,7 +7,7 @@ scope: cross-project
 
 Settled by interview on 2026-11-10, reframed around a cast of Jungian archetypes on 2026-11-11.
 
-> **Out of date in places.** State labels are now `ud:spec`, `ud:build`, `ud:human`, and `ud:verify`. `draft` is gone; the questions bot runs from `schedule tasks`. The Magician, Now pages, vault mirror, and timers are parked.
+> **Out of date in places.** State labels are now `ud:spec`, `ud:build`, `ud:human`, and `ud:verify`. `draft` is gone; the questions bot runs from `schedule tasks`. The Magician, the Now-page status rebuilds (`status-page`), the vault mirror, and their timers were removed. Now pages remain only as the list of projects for `questions` and `sync-tasks`.
 
 Written for you, not for agents. Agents get smaller documents derived from this one: role prompts, skills, Personas, PROJECT.md files.
 

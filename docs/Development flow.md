@@ -3,7 +3,7 @@ status: accepted
 proposed: 2026-11-16
 ---
 
-UD runs two loops. In the planning loop, you decide what work exists: on GitHub, or in Obsidian with the Magician if you use it. In the autonomous loop, the cast turns that work into PRs. You come back in only to review the PR.
+UD runs two loops. In the planning loop, you decide what work exists, as issues on GitHub. In the autonomous loop, the cast turns that work into PRs. You come back in only to review the PR.
 
 ## Where things live
 
@@ -33,8 +33,7 @@ flowchart LR
 
   subgraph Vault["Obsidian (optional)"]
     direction TB
-    Proposals["Proposals and planning notes<br/>(yours and the Magician's)"]
-    Copies["gh_ and run_ properties<br/>(copies, overwritten on sync)"]
+    Notes["Planning notes"]
   end
 
   Self -- "1 open an issue" --> Issues
@@ -45,15 +44,14 @@ flowchart LR
   Topiary -.-> PRs
   PRs -- "5 you merge; the last task closes the issue" --> Issues
 
-  Proposals -. "you accept a proposal" .-> Issues
-  Issues -. "status-page copies" .-> Copies
+  Notes -. "you turn a note into an issue" .-> Issues
 
   classDef core fill:#eceff1,stroke:#546e7a,color:#263238
   classDef repo fill:#e8f5e9,stroke:#43a047,color:#1b5e20
   classDef opt fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:5 4,color:#424242
   class Issues,PRs,Session core
   class Specs repo
-  class Proposals,Copies,Topiary opt
+  class Notes,Topiary opt
   style Vault stroke-dasharray:5 4
 ```
 
@@ -61,10 +59,8 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  subgraph Plan["Planning loop: you, with the Magician if you use Obsidian"]
-    D["Magician proposes work<br/>from issues, specs, Personas"] --> A{"You accept it?"}
-    A -- "no" --> X["Dropped or deferred"]
-    A -- "yes" --> I["Issue: ud:spec"]
+  subgraph Plan["Planning loop: you"]
+    D["You pick work<br/>from issues, specs, Personas"] --> I["Issue: ud:spec"]
     I --> T{"Tier?"}
     T -- "trivial" --> TC["The Ruler drafts criteria into the issue<br/>You add ud:build"]
     T -- "designed" --> SP["Spec PR on spec/&lt;issue&gt;<br/>you and the Ruler draft spec and plan"]
@@ -95,7 +91,7 @@ flowchart TD
   VF --> CL
 
   classDef you fill:#ede7f6,stroke:#7e57c2,color:#311b92
-  class A,RV,SP,M,TC you
+  class D,RV,SP,M,TC you
 ```
 
 The purple steps are yours. Everything else runs without you.

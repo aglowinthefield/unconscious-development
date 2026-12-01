@@ -15,7 +15,7 @@ export type Command = {
   env?: string[]; // names from ENV this command reads
 };
 
-export const GROUPS = ["Set up", "Specs and tasks", "Cast on demand", "Now pages"] as const;
+export const GROUPS = ["Set up", "Specs and tasks", "Cast on demand"] as const;
 type Group = (typeof GROUPS)[number];
 
 const ROOT_REPO: [string, string][] = [
@@ -75,15 +75,15 @@ export const COMMANDS: Command[] = [
   {
     name: "schedule",
     group: "Set up",
-    args: "on|mirror|tasks|off",
-    summary: "run the background jobs with launchd or systemd",
+    args: "tasks|off",
+    summary: "run the background jobs with systemd",
     details:
-      "status-page every 15 minutes and propose daily at 07:00. Both are parked, so leave this off. After each status-page, a project whose Do next is done gets its own propose run (see propose-due). The jobs keep the PATH, Now folder and UD_HARNESS of the shell that turned them on. `mirror` runs only `mirror`, every 15 minutes, for a machine that reads the vault while another host runs the rest. `tasks` runs sync-tasks every 5 minutes and questions every 2, on the Linux host that runs Topiary, and leaves the other jobs alone. With no argument, says whether it's on.",
+      "`tasks` runs sync-tasks every 5 minutes and questions every 2, on the Linux host that runs Topiary. The jobs keep the PATH and Now folder of the shell that turned them on. `off` removes them, and any jobs an older version scheduled. With no argument, says what's on.",
     examples: [
-      ["unconscious schedule on", ""],
-      ["tail -f ~/Library/Logs/unconscious-status-page.log", "watch a job"],
+      ["unconscious schedule tasks", ""],
+      ["journalctl --user -u unconscious-sync-tasks", "watch a job"],
     ],
-    env: ["UD_HARNESS", "UD_NOW_DIR", "UD_PROPOSE_HOUR"],
+    env: ["UD_NOW_DIR"],
   },
   {
     name: "check-spec",
@@ -110,7 +110,7 @@ export const COMMANDS: Command[] = [
     args: "",
     summary: "what's waiting on you, stuck, in flight and ready",
     details:
-      "Reads this repo's open PRs and ud: labelled issues from GitHub, the specs on origin/main, and, when the topiary CLI is on the path, the board's task cards that aren't done. Prints the same sections as a Now page, without the vault.",
+      "Reads this repo's open PRs and ud: labelled issues from GitHub, the specs on origin/main, and, when the topiary CLI is on the path, the board's task cards that aren't done. Prints them under Waiting on you, Stuck, In flight, Ready and Topiary, then the last CI run on main.",
     options: [["--board ID", "the Topiary board"], ...ROOT_REPO],
     examples: [["unconscious next", ""]],
   },
@@ -211,52 +211,6 @@ export const COMMANDS: Command[] = [
     ],
     env: ["UD_HARNESS"],
   },
-  {
-    name: "propose",
-    group: "Cast on demand",
-    args: "[PROJECT]",
-    summary: "the Magician proposes what to spec next",
-    details:
-      "With no project, writes Proposed next on every project page. Runs one at a time: a second propose waits for the first, so two never write the same page.",
-    env: ["UD_HARNESS", "UD_NOW_DIR"],
-  },
-  {
-    name: "tick",
-    group: "Now pages",
-    summary: "status-page, then propose for each project whose Do next is done",
-    details:
-      "What the schedule runs every 15 minutes. On Linux each due project's propose runs as its own systemd unit, unconscious-propose@<page>; elsewhere they run in turn.",
-    env: ["UD_NOW_DIR", "UD_HARNESS"],
-  },
-  {
-    name: "propose-due",
-    group: "Now pages",
-    summary: "list the projects whose Do next is done",
-    details:
-      "A project is due when every issue and PR on its Do next line is closed on GitHub. Each Do next is listed once; the state is in ~/.local/state/unconscious/propose-due.json. The scheduled status-page runs propose for each one it lists.",
-    options: [["--dir DIR", "the Now folder"]],
-    env: ["UD_NOW_DIR", "DEV_VAULT"],
-  },
-  {
-    name: "mirror",
-    group: "Now pages",
-    args: "[PROJECT]",
-    summary: "keep this machine's vault Specs and Personas links at origin/main",
-    details:
-      "What status-page does for the links, without writing the pages. Obsidian Sync doesn't carry symlinks, so when another host writes the Now pages (UD_VAULT_MIRROR=off there), the machine you read the vault on runs this, or `schedule mirror`.",
-    options: [["--dir DIR", "the Now folder"]],
-    env: ["UD_NOW_DIR", "DEV_VAULT", "UD_MIRROR_DIR"],
-  },
-  {
-    name: "status-page",
-    group: "Now pages",
-    args: "[PROJECT]",
-    summary: "rebuild the 🌀 Now pages",
-    details:
-      "Any page with repo: in its frontmatter is a project page. Sections it doesn't write stay as they are; Proposed next goes first. A page with vault: FOLDER also gets Specs and Personas links in that vault folder, pointing at a worktree of the repo kept at origin/main. Exits 1 when a page fails, unless every failure was a GitHub 5xx or dropped connection, which the next run retries.",
-    options: [["--dir DIR", "the Now folder"]],
-    env: ["UD_NOW_DIR", "DEV_VAULT", "UD_MIRROR_DIR", "UD_VAULT_MIRROR"],
-  },
 ];
 
 export const ENV: Record<string, string> = {
@@ -264,18 +218,13 @@ export const ENV: Record<string, string> = {
   UD_PR_TOKEN: "GitHub token that opens task-merged's PR, so its checks run (default: the ambient gh token)",
   UD_NOW_DIR: "the 🌀 Now folder (default: $DEV_VAULT/🌀 Now)",
   DEV_VAULT: "the Obsidian vault the Now folder is in",
-  UD_MIRROR_DIR:
-    "where the origin/main worktrees behind the vault's Specs and Personas live (default: ~/.local/share/unconscious/mirrors)",
-  UD_PROPOSE_HOUR: "hour propose runs at (default: 7)",
   UD_SELF: "logins whose replies count (default: anyone with a stake in the repo)",
   UD_INTERPRETER_MODEL: "the model that reads replies to questions",
-  UD_VAULT_MIRROR: "off: status-page leaves the vault's Specs and Personas links to `mirror` on another machine",
 };
 
 // The cast as a row of tarot cards, coloured night to dawn, each with its role's name below.
 const CARDS: [role: string, numeral: string, glyph: string][] = [
   ["Self", "XXI", "◯"],
-  ["Magician", "I", "∞"],
   ["Ruler", "IV", "♔"],
   ["Explorer", "0", "✧"],
   ["Sage", "IX", "✶"],
@@ -284,7 +233,7 @@ const CARDS: [role: string, numeral: string, glyph: string][] = [
   ["Trickster", "7", "†"],
   ["Persona", "II", "◐"],
 ];
-const SHADES = [61, 62, 98, 134, 140, 176, 175, 181, 223];
+const SHADES = [61, 98, 134, 140, 176, 175, 181, 223];
 const CARD = 7;
 
 const center = (s: string, w: number) => {
