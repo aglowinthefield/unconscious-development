@@ -31,7 +31,7 @@ import { postCheckResult } from "./check-comment.ts";
 import { domainProblem, init } from "./init.ts";
 import { ask, Cancelled, doneAsking } from "./prompt.ts";
 import { c, no, yes } from "./style.ts";
-import { refersTo, taskIdsIn, taskMerged } from "./task-merged.ts";
+import { handedOutChanges, refersTo, taskIdsIn, taskMerged } from "./task-merged.ts";
 import { help } from "./help.ts";
 import { formatStatus, setupStatus } from "./setup-status.ts";
 
@@ -258,6 +258,7 @@ async function main(argv: string[]): Promise<number> {
       branch: { type: "string" },
       yes: { type: "boolean", short: "y" },
       "via-pr": { type: "boolean" },
+      sweep: { type: "boolean" },
       title: { type: "string" },
       "body-tail": { type: "string" },
     },
@@ -350,11 +351,18 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (command === "task-merged") {
-    if (!values.pr && !values.head)
-      throw new Refusal("task-merged needs --pr N, or --head SHA for the PRs a push merged");
+    if (!values.pr && !values.head && !values.sweep)
+      throw new Refusal("task-merged needs --pr N, --head SHA for the PRs a push merged, or --sweep");
     const t = tracker();
-    const changes = values.pr ? [t.getChange(values.pr)] : t.mergedChangesIn(values.base ?? "", values.head!);
-    if (!values.pr) console.log(`PRs merged in this push: ${changes.map((c) => `#${c.number}`).join(", ") || "none"}`);
+    const changes = values.pr
+      ? [t.getChange(values.pr)]
+      : values.sweep
+        ? handedOutChanges(t)
+        : t.mergedChangesIn(values.base ?? "", values.head!);
+    if (!values.pr)
+      console.log(
+        `${values.sweep ? "Task PRs of handed-out issues" : "PRs merged in this push"}: ${changes.map((c) => `#${c.number}`).join(", ") || "none"}`,
+      );
     taskMerged(root, t, changes, {
       branch: values.branch,
       viaPr: Boolean(values["via-pr"]),

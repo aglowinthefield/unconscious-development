@@ -179,7 +179,7 @@ export const COMMANDS: Command[] = [
   {
     name: "task-merged",
     group: "Specs and tasks",
-    args: "--pr N | --head SHA [--base SHA]",
+    args: "--pr N | --head SHA [--base SHA] | --sweep",
     summary: "after a task merges, close out its issue",
     details:
       "When every task of the issue has a merged PR, sets the spec to built, removes its plan, and closes the issue, or moves it to ud:verify when the spec has after-deploy criteria. Pushes the spec change to the base branch, or opens a PR when the branch refuses. With --via-pr it always opens the PR, from a scratch worktree, so the checkout it runs in is never touched. The PR's title is a conventional commit, docs(<domain>): mark the <name> spec built. On GitHub, set UD_PR_TOKEN to open it with a token whose PRs run checks; one opened with Actions' GITHUB_TOKEN runs none.",
@@ -187,6 +187,7 @@ export const COMMANDS: Command[] = [
       ["--pr N", "the task PR that merged"],
       ["--head SHA", "instead of --pr: every PR merged in a push, up to this commit"],
       ["--base SHA", "with --head: the commit before the push (default: just --head)"],
+      ["--sweep", "instead: check every open ud:build and ud:human issue, finishing any a push missed"],
       ["--branch B", "where the spec change goes (default: the current branch)"],
       ["--via-pr", "always land the spec change through a PR, never a direct push"],
       ["--title T", "that PR's title, with {domain} and {name} filled in"],
