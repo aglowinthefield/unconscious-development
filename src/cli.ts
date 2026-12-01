@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { parseArgs } from "node:util";
 import {
@@ -22,9 +22,7 @@ import { STATES, stateOf, type Change, type Issue, type Tracker } from "./tracke
 import { topiaryBoards, topiaryCardIds, topiaryRunner, topiaryTaskLines } from "./runner/topiary.ts";
 import { sessionRunner } from "./runner/session.ts";
 import type { Runner, TaskInput } from "./runner/runner.ts";
-import { gather, isTransient, mainLine, nowDir, projectPages, renderOwned, statusPage } from "./status.ts";
-import { dueProjects } from "./propose-due.ts";
-import { syncVault } from "./vault-mirror.ts";
+import { gather, mainLine, nowDir, projectPages, renderOwned } from "./status.ts";
 import { piInterpreter } from "./interpret.ts";
 import { pollChangeRequest, pollQuestions, type PollOptions } from "./questions.ts";
 import { postCheckResult } from "./check-comment.ts";
@@ -409,7 +407,7 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (command === "next") {
-    // The same sections as a Now page, from GitHub and this checkout, plus Topiary's task cards.
+    // What's waiting on you, stuck, in flight and ready, from GitHub and this checkout, plus Topiary's task cards.
     const s = gather({ repo: values.repo ?? repoFromRemote(root), path: root });
     const owned = renderOwned(s);
     const cli = topiaryCli();
@@ -448,31 +446,6 @@ async function main(argv: string[]): Promise<number> {
     }
     return failed ? 1 : 0;
   }
-  if (command === "mirror") {
-    const dir = values.dir ? resolve(values.dir) : nowDir();
-    let failed = 0;
-    for (const { name, fm } of projectPages(dir, positionals[0])) {
-      if (typeof fm.vault !== "string" || typeof fm.path !== "string") continue;
-      const checkout = fm.path.replace(/^~(?=\/)/, homedir());
-      if (!existsSync(checkout)) {
-        console.error(`${name}: ${checkout} is missing`);
-        failed++;
-        continue;
-      }
-      try {
-        execFileSync("git", ["fetch", "-q", "origin", "main"], { cwd: checkout, stdio: ["ignore", "pipe", "pipe"] });
-      } catch (e: any) {
-        console.error(`${name}: fetch failed: ${String(e.stderr || e.message).split("\n")[0]}`);
-        failed++;
-        continue;
-      }
-      const problems = syncVault(fm, dirname(dir));
-      for (const p of problems) console.error(`${name}: ${p}`);
-      if (problems.length) failed++;
-    }
-    console.log(`mirror: ${failed ? `${failed} project(s) had problems` : "every vault mirror is at origin/main"}`);
-    return failed ? 1 : 0;
-  }
   if (command === "sync-tasks") {
     const cli = topiaryCli();
     if (!cli) throw new Refusal("sync-tasks needs the topiary CLI on the path");
@@ -503,20 +476,6 @@ async function main(argv: string[]): Promise<number> {
     const ok = values["dry-run"] ? "dry run, nothing created" : "every ud:build task has a card";
     console.log(`sync-tasks: ${failed ? `${failed} problem(s)` : ok}`);
     return failed ? 1 : 0;
-  }
-  if (command === "propose-due") {
-    const dir = values.dir ? resolve(values.dir) : nowDir();
-    for (const page of dueProjects(dir)) console.log(page);
-    return 0;
-  }
-  if (command === "status-page") {
-    const dir = values.dir ? resolve(values.dir) : nowDir();
-    const rows = statusPage(dir, positionals[0]);
-    const failed = rows.filter((r) => !r.snapshot);
-    for (const r of failed)
-      console.error(`${r.file}: ${r.error}${isTransient(r.error) ? " (GitHub hiccup; next run retries)" : ""}`);
-    console.log(`status-page: ${rows.length - failed.length} of ${rows.length} project pages rebuilt in ${dir}`);
-    return failed.some((r) => !isTransient(r.error)) ? 1 : 0;
   }
   return help([command]);
 }

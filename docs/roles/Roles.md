@@ -13,7 +13,7 @@ The dispatchable cast of [[Unconscious Development]], as agent files for the har
 
 Where the harness can reach more than one model family, send the Shadow and Trickster on a different family from the one that wrote the change (Claude-written work reviewed by GPT, and the reverse), at that family's strongest model. A reviewer from the Creator's family tends to share its blind spots. The role files keep `inherit` so they work on any install; choose the reviewer's model at dispatch.
 
-The Self and Magician aren't here. You are the Self. The Magician is the `propose` skill (`skills/propose/`) run in a session. The Ruler loads the `spec` skill from `skills/spec/` and may send only an Explorer, a Sage or a Shadow.
+The Self isn't here: you are the Self. The Ruler loads the `spec` skill from `skills/spec/` and may send only an Explorer, a Sage or a Shadow.
 
 The format is pi-subagents'. `bin/unconscious enable` links these files into `~/.pi/agent/agents/unconscious/` and each `skills/<name>/` into `~/.agents/skills/`, hides pi-subagents' builtin presets and turns off billion-context's `acp_delegate`, so only the cast is reachable. `bin/unconscious disable` undoes all three; `bin/unconscious status` shows what's on. Both take effect in new sessions.
 
