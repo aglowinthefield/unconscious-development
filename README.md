@@ -4,7 +4,7 @@ Unconscious Development (UD) takes a GitHub issue from an approved spec to a rev
 
 ## How a change moves through it
 
-1. You open an issue, then write its spec and plan with the Ruler on a `spec/<issue>` branch. The Ruler marks each question it can't decide, and the spec can't merge until you answer them all.
+1. You open an issue, then write its spec and plan with the Ruler on a `spec/<issue>` branch. Each open question in the spec becomes a PR comment thread, and your reply is written into the spec. The spec can't merge until you answer them all.
 2. Merging the spec PR approves it. CI splits the plan into tasks named `gh-<issue>/t1`, `gh-<issue>/t2`, and so on.
 3. For each task, a Creator makes the change in its own worktree. A Shadow checks the diff against the spec's acceptance criteria, and a Trickster runs the criteria that reading the code can't settle.
 4. You review and merge each task PR. When the last one merges, CI marks the spec built and closes the issue.
@@ -44,6 +44,7 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 | `check-spec` | Checks the specs and plans in `docs/specs/`. With `--pr N`, explains a failure in a PR comment. |
 | `spec-to-tasks N` | Turns issue N's plan into tasks, in Topiary if installed, otherwise printed. |
 | `on-merge` | After a spec merges, marks its issue `ud:build` and creates its tasks. CI runs it. |
+| `questions` | Posts each open question on a spec PR as a review comment, and writes your reply into the spec. `schedule tasks` runs it. |
 | `sync-tasks` | On the host that runs Topiary, makes a card for every `ud:build` issue's tasks. `schedule tasks` runs it. |
 | `task-merged` | After the last task PR of an issue merges, marks the spec built and closes the issue. CI runs it. |
 | `review N` | The Shadow reviews PR N against its criteria. |

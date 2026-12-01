@@ -78,7 +78,7 @@ export const COMMANDS: Command[] = [
     args: "on|mirror|tasks|off",
     summary: "run the background jobs with launchd or systemd",
     details:
-      "status-page every 15 minutes and propose daily at 07:00. Both are parked, so leave this off. After each status-page, a project whose Do next is done gets its own propose run (see propose-due). The jobs keep the PATH, Now folder and UD_HARNESS of the shell that turned them on. `mirror` runs only `mirror`, every 15 minutes, for a machine that reads the vault while another host runs the rest. `tasks` runs sync-tasks every 5 minutes, on the Linux host that runs Topiary, and leaves the other jobs alone. With no argument, says whether it's on.",
+      "status-page every 15 minutes and propose daily at 07:00. Both are parked, so leave this off. After each status-page, a project whose Do next is done gets its own propose run (see propose-due). The jobs keep the PATH, Now folder and UD_HARNESS of the shell that turned them on. `mirror` runs only `mirror`, every 15 minutes, for a machine that reads the vault while another host runs the rest. `tasks` runs sync-tasks every 5 minutes and questions every 2, on the Linux host that runs Topiary, and leaves the other jobs alone. With no argument, says whether it's on.",
     examples: [
       ["unconscious schedule on", ""],
       ["tail -f ~/Library/Logs/unconscious-status-page.log", "watch a job"],
@@ -159,6 +159,22 @@ export const COMMANDS: Command[] = [
     ],
     env: ["UD_NOW_DIR", "DEV_VAULT"],
     examples: [["unconscious sync-tasks Orders --dry-run", "what one project would get"]],
+  },
+  {
+    name: "questions",
+    group: "Specs and tasks",
+    args: "[PROJECT]",
+    summary: "ask spec PRs' open questions, apply replies",
+    usage: ["--pr N [--repo O/R]"],
+    details:
+      "Posts each open marker on a spec PR as a review comment, once, and turns a reply in that thread into the text that replaces the marker, committed to the PR branch. Plain replies are read by a small model; a reply in quotes or backticks goes in as written. A reply that asks back or is unclear changes nothing, and a later reply corrects the answer. A marker can be a short slot with the full question in a `> **Open:**` note on the line below; the answer removes the note. `schedule tasks` runs it every 2 minutes for every project with a Now page.",
+    options: [
+      ["--pr N", "only PR N"],
+      ["--dir DIR", "the Now folder"],
+      ["--repo O/R", ""],
+      ["--dry-run", "say what it would post and commit"],
+    ],
+    env: ["UD_SELF", "UD_INTERPRETER_MODEL", "UD_NOW_DIR"],
   },
   {
     name: "task-merged",
@@ -250,6 +266,8 @@ export const ENV: Record<string, string> = {
   UD_MIRROR_DIR:
     "where the origin/main worktrees behind the vault's Specs and Personas live (default: ~/.local/share/unconscious/mirrors)",
   UD_PROPOSE_HOUR: "hour propose runs at (default: 7)",
+  UD_SELF: "logins whose replies count (default: anyone with a stake in the repo)",
+  UD_INTERPRETER_MODEL: "the model that reads replies to questions",
   UD_VAULT_MIRROR: "off: status-page leaves the vault's Specs and Personas links to `mirror` on another machine",
 };
 
