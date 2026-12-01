@@ -1,7 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -80,3 +89,30 @@ test("enable and disable remove a link to a skill that no longer exists, and lea
   ud("disable");
   assert.deepEqual([linked("propose"), linked("someone-elses"), linked("spec")], [false, true, false]);
 });
+
+test("enable removes a role an earlier version installed, in both harnesses", () => {
+  const { ud, home } = run(["pi", "claude"]);
+  const piAgents = join(home, ".pi/agent/agents/unconscious");
+  const claudeAgents = join(home, ".claude/agents");
+  ud("enable");
+  const roles = join(dirname(cli), "..", "docs", "roles");
+  symlinkSync(join(roles, "sage.md"), join(piAgents, "sage.md"));
+  const mark = readFileSync(join(claudeAgents, "shadow.md"), "utf8");
+  writeFileSync(join(claudeAgents, "sage.md"), mark);
+  writeFileSync(join(claudeAgents, "mine.md"), "---\nname: mine\n---\n");
+  ud("enable");
+  assert.equal(lstatExists(join(piAgents, "sage.md")), false);
+  assert.deepEqual(
+    [existsSync(join(claudeAgents, "sage.md")), existsSync(join(claudeAgents, "mine.md"))],
+    [false, true],
+  );
+});
+
+function lstatExists(p: string) {
+  try {
+    lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}

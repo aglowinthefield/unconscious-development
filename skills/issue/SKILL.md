@@ -39,6 +39,6 @@ From the checkout's main worktree, `git fetch origin`, then `git worktree add .w
 
 ## 5. Become the Ruler
 
-Read the Ruler's role, `docs/roles/ruler.md` in the repo this skill belongs to (`readlink -f` this skill's directory, then up two). Follow it from now on in this session, with this task: issue `<repo>#<n>`, domain `<domain>`, worktree `<path>`. The Self drafts with you here, so don't hand the Ruler off to a child run; send Explorers and a Sage as the role allows.
+Read the Ruler's role, `docs/roles/ruler.md` in the repo this skill belongs to (`readlink -f` this skill's directory, then up two). Follow it from now on in this session, with this task: issue `<repo>#<n>`, domain `<domain>`, worktree `<path>`. The Self drafts with you here, so don't hand the Ruler off to a child run; send Explorers as the role allows.
 
 Before drafting, tell the Self in three lines at most: the issue title, the domain and why, the worktree path, and whether you started fresh or resumed. Then follow the `spec` skill from its step 1.

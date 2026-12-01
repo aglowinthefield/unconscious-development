@@ -227,7 +227,6 @@ const CARDS: [role: string, numeral: string, glyph: string][] = [
   ["Self", "XXI", "◯"],
   ["Ruler", "IV", "♔"],
   ["Explorer", "0", "✧"],
-  ["Sage", "IX", "✶"],
   ["Creator", "III", "♀"],
   ["Shadow", "XVIII", "☾"],
   ["Trickster", "7", "†"],

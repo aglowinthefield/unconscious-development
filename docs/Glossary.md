@@ -7,9 +7,8 @@ The cast is the set of agent roles. Each role is a prompt file in `docs/roles/`,
 | Name | What it does |
 |---|---|
 | Self | You. You decide what work exists, approve specs by merging them, and review the PRs the cast raises. |
-| Ruler | Writes the spec and plan for one issue with you, in your session. Can send out an Explorer, a Sage or a Shadow to help. |
+| Ruler | Writes the spec and plan for one issue with you, in your session. Can send out an Explorer or a Shadow to help. |
 | Explorer | Answers questions about the code: reads files and returns paths and line numbers. Changes nothing. |
-| Sage | Proposes how to do something and in what order, with its reasons. Changes nothing. |
 | Creator | Writes the code for one task, runs the tests and reports. |
 | Shadow | Reviews the Creator's diff against the spec's acceptance criteria and the domain's invariants, with fresh context. Returns a verdict per criterion. |
 | Trickster | Runs the criteria the Shadow couldn't settle by reading, and tries to make them fail. |
