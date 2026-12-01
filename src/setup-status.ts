@@ -12,6 +12,7 @@ export const JOBS = [
   ["propose", `daily at ${(process.env.UD_PROPOSE_HOUR ?? "7").padStart(2, "0")}:00`],
   ["mirror", "every 15 minutes"],
   ["sync-tasks", "every 5 minutes"],
+  ["questions", "every 2 minutes"],
 ] as const;
 
 const paths = (udRoot: string, env = process.env, home = env.HOME ?? homedir()) => ({

@@ -38,7 +38,7 @@ Without either, you write specs by hand and start each task yourself, and everyt
 4. Write the spec and plan. With the cast, ask your pi session to use the spec skill on the issue; the Ruler drafts both with you. By hand, copy `skills/spec/templates/spec.md` to `docs/specs/<domain>/<behaviour>.md` and `plan.md` to `<behaviour>.plan.md` beside it, and fill them in. The spec's `issues` and the plan's `issue` are the issue's URL.
 5. Where you can't decide something yet, write `[NEEDS CLARIFICATION: <question>]` at the spot the answer belongs.
 6. Run `~/code/unconscious-development/bin/unconscious check-spec` until it reports only your open questions, then push and open the PR. CI runs the same check and leaves a comment on the PR saying why it fails.
-7. Answer each open question by replacing its marker in the file and pushing.
+7. Answer each open question by replying in its PR thread (with `schedule tasks` on, the next run writes your reply into the spec and commits it), or by replacing its marker in the file and pushing.
 8. When no questions remain, set the spec's `status: approved` and merge the PR. The workflow moves the issue to `ud:build` and lists the plan's tasks in its job log.
 
 Then go to [Do the tasks](#do-the-tasks).
