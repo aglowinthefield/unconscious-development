@@ -1,13 +1,12 @@
-// The Magician, headless: one agent run with the propose skill for each project page. The agent's
-// tool calls print as they happen, so a run that takes minutes shows what it's doing, and each page
-// ends with how long it took, what it cost and the agent's reply.
+// The Magician, headless: one agent run with the propose skill for each project page. Each stage of
+// the skill prints when the agent reaches it, so a run that takes minutes shows where it is, and
+// each page ends with how long it took, what it cost and the agent's reply.
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline";
-import { c, columns, no, pad, yes } from "./style.ts";
+import { c, no, yes } from "./style.ts";
 import { projectPages, type ProjectPage } from "./status.ts";
 
 type Harness = "pi" | "claude";
@@ -36,35 +35,55 @@ function command(page: string, o: Options): [cmd: string, args: string[]] {
 }
 
 interface Told {
-  steps: [tool: string, detail: string][]; // tool calls that started
+  calls: [tool: string, about: string][]; // tool calls that started, each with the text of its arguments
   reply?: string; // the agent's text so far
   cost?: number; // dollars: this turn's from pi, the whole run's from claude
 }
 
-// One line of a harness's JSON stream, reduced to what someone watching wants to know.
+// One line of a harness's JSON stream, reduced to what the progress and the summary need.
 function read(harness: Harness, line: string): Told {
   let e: any = {};
   try {
     e = JSON.parse(line) ?? {};
   } catch {
-    // not JSON: a harness's own notice, which says nothing about a step
+    // not JSON: a harness's own notice, which says nothing about the run
   }
-  // A tool's first string argument says what it's working on: bash's command, read's and edit's path.
-  const step = (tool: unknown, args: unknown): [string, string] => [
+  const call = (tool: unknown, args: unknown): [string, string] => [
     String(tool).toLowerCase(),
-    String(Object.values(args ?? {}).find((v) => typeof v === "string") ?? ""),
+    Object.values(args ?? {})
+      .filter((v) => typeof v === "string")
+      .join(" "),
   ];
   const content: any[] = Array.isArray(e.message?.content) ? e.message.content : [];
   const blocks = (type: string) => content.filter((b) => b?.type === type);
   if (harness === "pi") {
-    if (e.type === "tool_execution_start") return { steps: [step(e.toolName, e.args)] };
-    if (e.type !== "turn_end") return { steps: [] };
+    if (e.type === "tool_execution_start") return { calls: [call(e.toolName, e.args)] };
+    if (e.type !== "turn_end") return { calls: [] };
     const text = blocks("text").map((b) => b.text);
-    return { steps: [], reply: text.join("").trim(), cost: e.message?.usage?.cost?.total };
+    return { calls: [], reply: text.join("").trim(), cost: e.message?.usage?.cost?.total };
   }
-  if (e.type === "assistant") return { steps: blocks("tool_use").map((b) => step(b.name, b.input)) };
-  if (e.type === "result") return { steps: [], reply: String(e.result ?? "").trim(), cost: e.total_cost_usd };
-  return { steps: [] };
+  if (e.type === "assistant") return { calls: blocks("tool_use").map((b) => call(b.name, b.input)) };
+  if (e.type === "result") return { calls: [], reply: String(e.result ?? "").trim(), cost: e.total_cost_usd };
+  return { calls: [] };
+}
+
+// The inputs the propose skill reads, each with what a tool call for it mentions. Keep these in
+// step with "Refresh the inputs" in skills/propose/SKILL.md.
+const INPUTS: [stage: string, mentions: RegExp][] = [
+  ["Checking what's waiting and stuck", /\bunconscious next\b/],
+  ["Reading open issues", /\bgh issue\b/],
+  ["Checking what merged", /\bgh pr\b|\bgit (fetch|log)\b/],
+  ["Reading Personas", /\bpersonas\b/],
+  ["Reading specs", /\bspecs\b/],
+];
+
+// The stages of the skill a tool call belongs to, so progress reads as the skill's steps and not
+// as shell commands. A call that fits none, such as a look at the code, has no stage.
+function stages(tool: string, about: string, page: string): string[] {
+  const onPage = about.includes(basename(page));
+  if (/edit|write/.test(tool)) return onPage ? ["Writing Proposed next"] : [];
+  const inputs = INPUTS.filter(([, mentions]) => mentions.test(about)).map(([stage]) => stage);
+  return onPage ? ["Reading the page", ...inputs] : inputs;
 }
 
 const took = (ms: number) => {
@@ -74,7 +93,8 @@ const took = (ms: number) => {
 const spent = (dollars: number) => (dollars ? `, $${dollars.toFixed(2)}` : "");
 const progress = (line: string) => process.stderr.write(`${line}\n`);
 
-// One page: run the agent, print its steps, and check the page changed. Returns what went wrong.
+// One page: run the agent, print each stage it reaches, and check the page changed. Returns what
+// went wrong.
 async function run(page: ProjectPage, o: Options): Promise<{ problem: string; cost: number }> {
   const file = join(o.dir, page.file);
   const before = readFileSync(file, "utf8");
@@ -92,12 +112,12 @@ async function run(page: ProjectPage, o: Options): Promise<{ problem: string; co
   });
   let reply = "";
   let cost = 0;
+  const reached = new Set<string>();
   for await (const line of createInterface({ input: child.stdout })) {
     const told = read(o.harness, line);
-    for (const [tool, detail] of told.steps) {
-      const one = detail.replaceAll(homedir(), "~").replace(/\s+/g, " ").trim();
-      const room = Math.max(20, columns() - 9);
-      progress(`  ${c.dim(pad(tool, 6))} ${one.length > room ? `${one.slice(0, room - 1)}…` : one}`);
+    for (const stage of told.calls.flatMap(([tool, about]) => stages(tool, about, file))) {
+      if (!reached.has(stage)) progress(`  ${stage}`);
+      reached.add(stage);
     }
     if (told.reply) reply = told.reply;
     if (told.cost) cost = o.harness === "pi" ? cost + told.cost : told.cost;

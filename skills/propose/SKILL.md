@@ -13,7 +13,7 @@ Pick the project's page: any page in the `🌀 Now/` folder (`$UD_NOW_DIR`, else
 
 Then read:
 
-- `unconscious next --root <path> --repo <repo>`: what's waiting on the Self, stuck, in flight and ready right now. `unconscious` is `bin/unconscious` in the repo this skill belongs to: `readlink -f` this skill's directory, then up two. Anything under Stuck or Waiting on you comes before new work; say so rather than proposing around it. Trust it over sections of the same names on the page, which nothing rebuilds.
+- `unconscious next --root <path> --repo <repo>`: what's waiting on the Self, stuck, in flight and ready right now. `unconscious` is `bin/unconscious` in the repo this skill belongs to: `readlink -f` this skill's directory, then up two. Anything under Stuck or Waiting on you comes before new work; say so rather than proposing around it.
 - Open issues with no state label: `gh issue list -R <repo> --search "is:open -label:\"ud:spec\",\"ud:build\",\"ud:human\",\"ud:verify\"" --limit 100 --json number,url,title,labels,createdAt,updatedAt,comments`. Read the body of every issue you might propose.
 - What merged since the section's date (or the last 7 days): `gh pr list -R <repo> --state merged --search "merged:>=<date>" --json number,title,mergedAt`, and `git log origin/main` in `<path>` after `git fetch`. Anything merged is done; never propose it, and don't trust a spec's `status` over a merge.
 - `ud:spec` issues. These were already judged worth a spec; prefer them.
