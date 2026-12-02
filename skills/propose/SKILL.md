@@ -67,7 +67,7 @@ Decide first
 - Not now goes in the folded callout, with its count in the title, one line each, under 10 words after the URL.
 - No headings inside the section.
 
-Run headless (`unconscious propose`), you write each page the prompt names and reply with one line per page: its path, then its Do next. Don't ask questions; put what you'd ask under "Not now".
+Run headless (`unconscious propose`), you write the one page the prompt names and reply with one line: `Do next:`, the issue, and its why-now. Don't ask questions; put what you'd ask under "Not now".
 
 ## 4. Reply
 

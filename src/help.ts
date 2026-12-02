@@ -214,13 +214,13 @@ export const COMMANDS: Command[] = [
   {
     name: "propose",
     group: "Cast on demand",
-    args: "[PROJECT]",
+    args: "PROJECT|all",
     summary: "the Magician proposes what to spec next",
     details:
-      "Runs headless and writes the Proposed next section of a project's Now page: one issue to do next and up to four more, chosen from the repo's open issues, Personas, specs and what `next` prints. With no project, it writes every project page. Nothing schedules it, so run it when you want fresh proposals.",
+      "Runs the Magician headless on one project's Now page, or with `all` on each project page in turn, one agent run per page. It writes the page's Proposed next section: one issue to do next and up to four more, chosen from the repo's open issues, Personas, specs and what `next` prints. Nothing schedules it.\nWhile it runs, each command the agent runs and each file it reads or edits prints as it happens. Each page ends with how long it took, what it cost and the agent's Do next. Progress goes to stderr and the Do next to stdout. It exits 1 if an agent fails or leaves its page unchanged.\nWith no argument, prints its usage and the projects it found.",
     examples: [
-      ["unconscious propose", "every project page"],
-      ["unconscious propose my-project", "only 🌀 Now/my-project.md"],
+      ["unconscious propose my-project", "write 🌀 Now/my-project.md"],
+      ["unconscious propose all", "every project page, one after another"],
     ],
     env: ["UD_HARNESS", "UD_NOW_DIR", "DEV_VAULT"],
   },
