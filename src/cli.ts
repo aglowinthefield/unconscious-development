@@ -31,6 +31,7 @@ import { ask, Cancelled, doneAsking } from "./prompt.ts";
 import { c, no, yes } from "./style.ts";
 import { handedOutChanges, refersTo, taskIdsIn, taskMerged } from "./task-merged.ts";
 import { help } from "./help.ts";
+import { projectNames, propose } from "./propose.ts";
 import { formatStatus, setupStatus } from "./setup-status.ts";
 
 class Refusal extends Error {}
@@ -488,6 +489,23 @@ async function main(argv: string[]): Promise<number> {
     const ok = values["dry-run"] ? "dry run, nothing created" : "every ud:build task has a card";
     console.log(`sync-tasks: ${failed ? `${failed} problem(s)` : ok}`);
     return failed ? 1 : 0;
+  }
+  if (command === "propose") {
+    const [target] = positionals;
+    let dir = "";
+    try {
+      dir = nowDir();
+    } catch (e: any) {
+      if (target) throw new Refusal(e.message);
+    }
+    if (!target) {
+      console.error("Usage: unconscious propose PROJECT|all");
+      const names = dir ? projectNames(dir) : [];
+      if (names.length) console.error(`Projects: ${names.join(", ")}`);
+      return 2;
+    }
+    const harness = process.env.UD_HARNESS === "claude" ? "claude" : "pi";
+    return propose(target, { dir, udRoot: resolve(import.meta.dirname, ".."), harness });
   }
   return help([command]);
 }

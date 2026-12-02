@@ -49,7 +49,7 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 | `sync-tasks` | On the host that runs Topiary, makes a card for every `ud:build` issue's tasks. `schedule tasks` runs it. |
 | `task-merged` | After the last task PR of an issue merges, marks the spec built and closes the issue. CI runs it. |
 | `review N` | The Shadow reviews PR N against its criteria. |
-| `propose [PROJECT]` | The Magician writes the Proposed next section of a project's Now page: which issues to spec next. You run it by hand. |
+| `propose PROJECT\|all` | The Magician writes the Proposed next section of a project's Now page: which issues to spec next. It prints what the agent is doing as it goes. You run it by hand. |
 
 ## Skills
 

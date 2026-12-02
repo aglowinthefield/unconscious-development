@@ -50,4 +50,4 @@ All of these live in the project repo.
 | `task-merged` | After a task PR merges, checks whether every task of its issue has merged. If so, marks the spec `built`, removes the plan, and closes the issue or moves it to `ud:verify`. |
 | Now page | `🌀 Now/<project>.md`, or `🌀 Now/<project>/<project>.md`, usually in an Obsidian vault, with `repo:` and `path:` in its frontmatter. `questions` and `sync-tasks` read the list of projects from these pages, and `propose` writes its Proposed next section. |
 | `next` | Prints what's waiting on you, stuck, in flight and ready for the current repo. |
-| `propose` | Runs the Magician headless over one project's Now page, or all of them. Nothing schedules it. |
+| `propose` | Runs the Magician headless on one project's Now page, or on each of them with `all`. Nothing schedules it. |
