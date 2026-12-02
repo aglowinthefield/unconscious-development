@@ -59,15 +59,20 @@ function setup() {
   writeFileSync(join(now, "journal.md"), "No frontmatter, so not a project.\n");
   writeFileSync(join(now, "index.md"), "---\nrepo: o/index\n---\n");
   appendFileSync(join(home, "runs"), "");
+  const cli = join(root, "bin", "unconscious");
+  const environment = (env: Record<string, string>) => ({
+    HOME: home,
+    PATH: [bin, dirname(process.execPath), "/usr/bin", "/bin"].join(":"),
+    UD_NOW_DIR: now,
+    NO_COLOR: "1",
+    ...env,
+  });
   const propose = (args: string[], env: Record<string, string> = {}) =>
-    spawnSync(join(root, "bin", "unconscious"), ["propose", ...args], {
-      env: {
-        HOME: home,
-        PATH: [bin, dirname(process.execPath), "/usr/bin", "/bin"].join(":"),
-        UD_NOW_DIR: now,
-        NO_COLOR: "1",
-        ...env,
-      },
+    spawnSync(cli, ["propose", ...args], { env: environment(env), encoding: "utf8" });
+  // The same on a terminal: `script` gives it a pty, and returns everything the terminal was sent.
+  const onTerminal = (project: string) =>
+    spawnSync("script", ["-qec", `'${cli}' propose ${project}`, "/dev/null"], {
+      env: environment({ TERM: "xterm" }),
       encoding: "utf8",
     });
   // Each agent run so far, as [harness, ...its arguments].
@@ -76,7 +81,7 @@ function setup() {
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l));
-  return { propose, runs, now };
+  return { propose, onTerminal, runs, now };
 }
 
 // The stages the fake agent's tool calls reach, as propose prints them: each once, in the skill's
@@ -175,4 +180,46 @@ test("propose fails loudly: an unknown project, a missing Now folder, an agent t
   const idle = propose(["beta"], { FAKE_IDLE: "beta" });
   assert.equal(idle.status, 1);
   assert.match(idle.stderr, /✗ pi finished without changing \S+beta\.md, after \d+s, \$0\.25/);
+});
+
+// What a terminal shows once it has been sent `raw`: on each row, whatever was written after the row
+// was last wiped.
+const screen = (raw: string) =>
+  raw.split("\n").map((row) =>
+    row
+      .replace(/\r$/, "")
+      .split("\r")
+      .pop()!
+      .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ""),
+  );
+const hasPty = process.platform === "linux" && spawnSync("script", ["-qec", "true", "/dev/null"]).status === 0;
+
+test("on a terminal the newest line turns a moon by the clock, then settles with a mark", { skip: !hasPty }, () => {
+  const { onTerminal, now } = setup();
+  const r = onTerminal("alpha");
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /  [◐◓◑◒] Summoning the Magician  \d:\d\d/);
+  assert.match(r.stdout, /  [◐◓◑◒] Reading the page  \d:\d\d/);
+  assert.deepEqual(
+    screen(untimed(r.stdout)).map((row) => row.replace(/^  ☾ [A-Z][a-z]+ing [A-Za-z ]+$/, "  ☾ an aside")),
+    [
+      "alpha (1 of 1, pi)",
+      "  ✓ Reading the page",
+      "  ✓ Checking what's waiting and stuck",
+      "  ✓ Reading open issues",
+      "  ✓ Checking what merged",
+      "  ☾ an aside",
+      "  ☾ an aside",
+      "  ✓ Reading Personas",
+      "  ✓ Writing Proposed next",
+      `  ✓ wrote ${join(now, "alpha.md")} in Ns, $0.25`,
+      "Do next: an issue of alpha",
+      "",
+    ],
+  );
+  const cursor = (code: string) => r.stdout.lastIndexOf(`\x1b[?25${code}`);
+  assert.ok(
+    cursor("l") >= 0 && cursor("h") > cursor("l"),
+    "the cursor is hidden while the moon turns, and shown again",
+  );
 });
