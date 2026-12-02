@@ -13,6 +13,7 @@ export type Command = {
   options?: [flag: string, what: string][];
   examples?: [cmd: string, what: string][];
   env?: string[]; // names from ENV this command reads
+  aliases?: string[]; // old names that still run it, with a notice on stderr
 };
 
 export const GROUPS = ["Set up", "Specs and tasks", "Cast on demand", "Now pages"] as const;
@@ -66,11 +67,12 @@ export const COMMANDS: Command[] = [
     options: [["--harness pi|claude", "which harness to remove from (default: both)"]],
   },
   {
-    name: "status",
+    name: "doctor",
     group: "Set up",
     summary: "show what's installed and scheduled",
     details:
-      "For pi and Claude Code: which roles and skills enable installed, and for pi the settings it changed. Then which schedule jobs are on, how often they run and where they log.",
+      "For pi and Claude Code: which roles and skills enable installed, and for pi the settings it changed. Then which schedule jobs are on, how often they run and where they log.\nIts old name, status, still runs it and prints a notice naming doctor.",
+    aliases: ["status"],
   },
   {
     name: "schedule",
@@ -314,7 +316,7 @@ export function overview(): string {
 }
 
 export function commandHelp(name: string): string | undefined {
-  const cmd = COMMANDS.find((x) => x.name === name);
+  const cmd = commandFor(name);
   if (!cmd) return undefined;
   const out = [`${c.cmd(`unconscious ${cmd.name}`)}  ${cmd.summary}`, "", c.head("Usage")];
   out.push(`  unconscious ${cmd.name}${cmd.args ? ` ${c.arg(cmd.args)}` : ""}`);
@@ -357,6 +359,9 @@ function wrap(text: string, width: number): string[] {
   if (line) lines.push(line);
   return lines;
 }
+
+// The command with this name or old name.
+export const commandFor = (name: string) => COMMANDS.find((x) => x.name === name || x.aliases?.includes(name));
 
 // The closest command name, for a typo.
 export function suggest(name: string): string | undefined {

@@ -104,7 +104,7 @@ disable_claude() {
   done
 }
 
-status() { node --disable-warning=ExperimentalWarning "$ud_root/src/cli.ts" status; }
+doctor() { node --disable-warning=ExperimentalWarning "$ud_root/src/cli.ts" doctor; }
 
 # Run status-page every 15 minutes (also at login) and propose daily at 07:00, as launchd
 # agents. launchd never starts a job while its last run is still going. The agent keeps the PATH and
@@ -370,7 +370,7 @@ PLIST
       if [ "$(uname)" = Linux ]; then schedule_systemd_off; echo "schedule off"; return; fi
       for p in "$plist" "$questions_plist" "$propose_plist" "$mirror_plist"; do launchctl bootout "gui/$(id -u)" "$p" 2>/dev/null || true; rm -f "$p"; done
       echo "schedule off" ;;
-    *) status ;;
+    *) doctor ;;
   esac
 }
 
@@ -396,10 +396,10 @@ installed_harnesses() {
 case "$1" in
   enable)
     for h in ${harness:-$(installed_harnesses)}; do if [ "$h" = claude ]; then enable_claude; else enable; fi; done
-    status ;;
+    doctor ;;
   disable)
     for h in ${harness:-pi claude}; do if [ "$h" = claude ]; then disable_claude; else disable; fi; done
-    status ;;
+    doctor ;;
   schedule) schedule "${2:-}" ;;
   propose) propose "${2:-}" ;;
   tick) tick ;;

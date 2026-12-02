@@ -27,6 +27,11 @@ test("help renders without colour off a terminal", () => {
   for (const c of COMMANDS) assert.match(commandHelp(c.name)!, new RegExp(`unconscious ${c.name}`));
 });
 
+test("an old name shows its command's help, which names it once", () => {
+  assert.equal(commandHelp("status"), commandHelp("doctor"));
+  assert.equal(commandHelp("doctor")!.match(/\bstatus\b/g)?.length, 1);
+});
+
 test("a typo suggests the nearest command", () => {
   assert.equal(suggest("reveiw"), "review");
   assert.equal(suggest("checkspec"), "check-spec");

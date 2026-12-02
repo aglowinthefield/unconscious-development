@@ -39,7 +39,7 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 | --- | --- |
 | `init` | Sets a repo up: `docs/specs/`, a draft Persona, and the CI workflows. Never overwrites a file. |
 | `enable`, `disable` | Install or remove the cast in pi and Claude Code. |
-| `status` | Shows what's installed and which background jobs are on. |
+| `doctor` | Shows what's installed and which background jobs are on. |
 | `schedule on\|mirror\|off` | Runs the background jobs with launchd (macOS) or systemd (Linux). |
 | `check-spec` | Checks the specs and plans in `docs/specs/`. With `--pr N`, explains a failure in a PR comment. |
 | `spec-to-tasks N` | Turns issue N's plan into tasks, in Alice if installed, otherwise printed. |
