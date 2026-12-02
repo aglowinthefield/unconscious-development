@@ -78,7 +78,7 @@ export const COMMANDS: Command[] = [
     args: "tasks|off",
     summary: "run the background jobs with systemd",
     details:
-      "`tasks` runs sync-tasks every 5 minutes and questions every 2, on the Linux host that runs Topiary. The jobs keep the PATH and Now folder of the shell that turned them on. `off` removes them, and any jobs an older version scheduled. With no argument, says what's on.",
+      "`tasks` runs sync-tasks every 5 minutes, on the Linux host that runs Topiary, and removes any jobs an older version scheduled. The job keeps the PATH and Now folder of the shell that turned it on. `off` removes it, and any jobs an older version scheduled. With no argument, says what's on.",
     examples: [
       ["unconscious schedule tasks", ""],
       ["journalctl --user -u unconscious-sync-tasks", "watch a job"],
@@ -167,7 +167,7 @@ export const COMMANDS: Command[] = [
     summary: "ask spec PRs' open questions, apply replies",
     usage: ["--pr N [--repo O/R]"],
     details:
-      "Posts each open marker on a spec PR as a review comment, once, and turns a reply in that thread into the text that replaces the marker, committed to the PR branch. Plain replies are read by a small model; a reply in quotes or backticks goes in as written. A reply that asks back or is unclear changes nothing, and a later reply corrects the answer. A marker can be a short slot with the full question in a `> **Open:**` note on the line below; the answer removes the note. `schedule tasks` runs it every 2 minutes for every project with a Now page.",
+      "Posts each open marker on a spec PR as a review comment, once, and turns a reply in that thread into the text that replaces the marker, committed to the PR branch. Plain replies are read by a small model; a reply in quotes or backticks goes in as written. A reply that asks back or is unclear changes nothing, and a later reply corrects the answer. A marker can be a short slot with the full question in a `> **Open:**` note on the line below; the answer removes the note. With no PR or project it reads every project with a Now page. Nothing schedules it: every 2 minutes it used up the GitHub API limit, so run it by hand.",
     options: [
       ["--pr N", "only PR N"],
       ["--dir DIR", "the Now folder"],

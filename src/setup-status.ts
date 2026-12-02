@@ -7,10 +7,7 @@ import { basename, dirname, join } from "node:path";
 import { c, no, pad, yes } from "./style.ts";
 
 const CLAUDE_MARK = "<!-- written by unconscious enable --harness claude; disable removes it -->";
-export const JOBS = [
-  ["sync-tasks", "every 5 minutes"],
-  ["questions", "every 2 minutes"],
-] as const;
+export const JOBS = [["sync-tasks", "every 5 minutes"]] as const;
 
 const paths = (udRoot: string, env = process.env, home = env.HOME ?? homedir()) => ({
   skills: join(udRoot, "skills"),
