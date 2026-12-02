@@ -40,12 +40,12 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 | `init` | Sets a repo up: `docs/specs/`, a draft Persona, and the CI workflows. Never overwrites a file. |
 | `enable`, `disable` | Install or remove the cast in pi and Claude Code. |
 | `status` | Shows what's installed and which background jobs are on. |
-| `schedule tasks\|off` | On the Linux host that runs Topiary, runs `sync-tasks` and `questions` as systemd timers, or removes them. |
+| `schedule tasks\|off` | On the Linux host that runs Topiary, runs `sync-tasks` as a systemd timer, or removes it. |
 | `next` | Prints what's waiting on you, stuck, in flight and ready for the current repo. |
 | `check-spec` | Checks the specs and plans in `docs/specs/`. With `--pr N`, explains a failure in a PR comment. |
 | `spec-to-tasks N` | Turns issue N's plan into tasks, in Topiary if installed, otherwise printed. |
 | `on-merge` | After a spec merges, marks its issue `ud:build` and creates its tasks. CI runs it. |
-| `questions` | Posts each open question on a spec PR as a review comment, and writes your reply into the spec. `schedule tasks` runs it. |
+| `questions` | Posts each open question on a spec PR as a review comment, and writes your reply into the spec. Run it by hand; nothing schedules it. |
 | `sync-tasks` | On the host that runs Topiary, makes a card for every `ud:build` issue's tasks. `schedule tasks` runs it. |
 | `task-merged` | After the last task PR of an issue merges, marks the spec built and closes the issue. CI runs it. |
 | `review N` | The Shadow reviews PR N against its criteria. |

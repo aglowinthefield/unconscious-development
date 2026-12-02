@@ -166,15 +166,15 @@ $context"
 # while nobody is logged in.
 systemd_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
-# sync-tasks every 5 minutes and questions every 2, on the host that runs Topiary. A failed run
-# shows in systemctl and the journal, and the next run retries, since every card and question is keyed.
+# sync-tasks every 5 minutes, on the host that runs Topiary. A failed run shows in systemctl and the
+# journal, and the next run retries, since every card is keyed. `questions` isn't scheduled: every
+# 2 minutes it used up the GitHub API limit, so it runs by hand.
 schedule_tasks() {
-  local dir="$1" name every
+  local dir="$1" name=sync-tasks every=300
   [ "$(uname)" = Linux ] || { echo "schedule tasks is for the Linux host that runs Topiary" >&2; exit 2; }
   mkdir -p "$systemd_dir"
-  for name in sync-tasks questions; do
-    every=300; [ "$name" = questions ] && every=120
-    cat > "$systemd_dir/unconscious-$name.service" <<UNIT
+  remove_units "${old_units[@]}"
+  cat > "$systemd_dir/unconscious-$name.service" <<UNIT
 [Unit]
 Description=Unconscious Development: $name
 
@@ -184,7 +184,7 @@ ExecStart=$ud_root/bin/unconscious $name
 Environment="PATH=$PATH"
 Environment="UD_NOW_DIR=$dir"
 UNIT
-    cat > "$systemd_dir/unconscious-$name.timer" <<UNIT
+  cat > "$systemd_dir/unconscious-$name.timer" <<UNIT
 [Unit]
 Description=Unconscious Development: $name every $every seconds
 
@@ -195,19 +195,18 @@ OnUnitActiveSec=$every
 [Install]
 WantedBy=timers.target
 UNIT
-    systemctl --user daemon-reload
-    systemctl --user enable --now "unconscious-$name.timer" >/dev/null
-    echo "$name runs every $every seconds for the projects in $dir; log: journalctl --user -u unconscious-$name"
-  done
+  systemctl --user daemon-reload
+  systemctl --user enable --now "unconscious-$name.timer" >/dev/null
+  echo "$name runs every $every seconds for the projects in $dir; log: journalctl --user -u unconscious-$name"
 }
-# Jobs an older version scheduled, which `schedule off` still removes: launchd agents on macOS,
-# and systemd units on Linux.
+# Jobs an older version scheduled, which `schedule off` still removes, and `schedule tasks` too so
+# it doesn't leave one running: launchd agents on macOS, and systemd units on Linux.
 old_plists=(status-page propose questions mirror)
-old_units=(status-page propose)
+old_units=(status-page propose questions)
 
-schedule_systemd_off() {
+remove_units() {
   local name
-  for name in sync-tasks questions "${old_units[@]}"; do
+  for name in "$@"; do
     systemctl --user disable --now "unconscious-$name.timer" >/dev/null 2>&1 || true
     rm -f "$systemd_dir/unconscious-$name.timer" "$systemd_dir/unconscious-$name.service"
   done
@@ -216,6 +215,7 @@ schedule_systemd_off() {
   systemctl --user daemon-reload
 }
 
+
 schedule() {
   case "${1:-}" in
     tasks)
@@ -223,7 +223,7 @@ schedule() {
       [ -n "$dir" ] || dir="$(node --disable-warning=ExperimentalWarning -e 'import("'"$ud_root"'/src/status.ts").then(m => console.log(m.nowDir()))')"
       schedule_tasks "$dir" ;;
     off)
-      if [ "$(uname)" = Linux ]; then schedule_systemd_off; echo "schedule off"; return; fi
+      if [ "$(uname)" = Linux ]; then remove_units sync-tasks "${old_units[@]}"; echo "schedule off"; return; fi
       local name p
       for name in "${old_plists[@]}"; do
         p="$HOME/Library/LaunchAgents/dev.unconscious.$name.plist"

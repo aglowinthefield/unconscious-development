@@ -6,7 +6,7 @@ status: draft
 
 ## Scope
 
-The parts of Unconscious Development that run without anyone watching: the questions poller (`unconscious questions`, on a timer), the project workflows (`check-spec`, `on-merge`, `spec-to-tasks`, `task-merged`), and the GitHub tracker they all write through.
+The parts of Unconscious Development that run without anyone watching: the questions poller (`unconscious questions`, run by hand), the project workflows (`check-spec`, `on-merge`, `spec-to-tasks`, `task-merged`), and the GitHub tracker they all write through.
 
 ## Invariants
 
@@ -32,7 +32,7 @@ What this domain refuses. Each id is written in full as `automation/I1` elsewher
 
 ## Cost model
 
-`questions` makes about four `gh` calls per open PR every 2 minutes, plus one small model call per plain-words reply. The workflows run on GitHub-hosted runners, once per spec PR push and once per push to the default branch.
+`questions` makes about four `gh` calls per open PR each run, plus one small model call per plain-words reply. The workflows run on GitHub-hosted runners, once per spec PR push and once per push to the default branch.
 
 ## Key files
 

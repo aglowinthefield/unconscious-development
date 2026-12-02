@@ -54,17 +54,19 @@ test("status reads what enable and schedule wrote", () =>
     );
     mkdirSync(join(home, ".config/systemd/user"), { recursive: true });
     writeFileSync(
-      join(home, ".config/systemd/user/unconscious-questions.timer"),
+      join(home, ".config/systemd/user/unconscious-sync-tasks.timer"),
       "[Timer]\nOnBootSec=2min\nOnUnitActiveSec=60\n",
     );
+    // left by an older `schedule tasks`; no longer a job
+    writeFileSync(join(home, ".config/systemd/user/unconscious-questions.timer"), "[Timer]\nOnUnitActiveSec=120\n");
     const s = setupStatus(udRoot);
     assert.deepEqual(s.pi.roles, ["ruler"]);
     assert.deepEqual(s.pi.skills.sort(), ["persona", "spec"]);
     assert.equal(s.pi.from, "/elsewhere/ud");
     assert.ok(s.pi.installed && s.pi.builtinsHidden && !s.pi.acpOff);
     assert.deepEqual(
-      s.jobs.filter((j) => j.on).map((j) => [j.name, j.when]),
-      [["questions", "every 1 minute"]],
+      s.jobs.map((j) => [j.name, j.on, j.when]),
+      [["sync-tasks", true, "every 1 minute"]],
     );
     assert.match(formatStatus(s), /✗ acp_delegate off/);
   }));
