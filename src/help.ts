@@ -211,6 +211,19 @@ export const COMMANDS: Command[] = [
     ],
     env: ["UD_HARNESS"],
   },
+  {
+    name: "propose",
+    group: "Cast on demand",
+    args: "[PROJECT]",
+    summary: "the Magician proposes what to spec next",
+    details:
+      "Runs headless and writes the Proposed next section of a project's Now page: one issue to do next and up to four more, chosen from the repo's open issues, Personas, specs and what `next` prints. With no project, it writes every project page. Nothing schedules it, so run it when you want fresh proposals.",
+    examples: [
+      ["unconscious propose", "every project page"],
+      ["unconscious propose my-project", "only 🌀 Now/my-project.md"],
+    ],
+    env: ["UD_HARNESS", "UD_NOW_DIR", "DEV_VAULT"],
+  },
 ];
 
 export const ENV: Record<string, string> = {
@@ -225,6 +238,7 @@ export const ENV: Record<string, string> = {
 // The cast as a row of tarot cards, coloured night to dawn, each with its role's name below.
 const CARDS: [role: string, numeral: string, glyph: string][] = [
   ["Self", "XXI", "◯"],
+  ["Magician", "I", "∞"],
   ["Ruler", "IV", "♔"],
   ["Explorer", "0", "✧"],
   ["Creator", "III", "♀"],

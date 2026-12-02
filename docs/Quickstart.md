@@ -13,7 +13,7 @@ You need:
 
 An agent harness is optional. The cast runs in Claude Code or in pi, and `bin/unconscious enable` installs it into whichever of the two is on PATH:
 
-- Claude Code: `enable` writes the roles into `~/.claude/agents/` and the skills into `~/.claude/skills/`. Start a role as the main agent with `claude --agent ruler` or `claude --agent creator`, so it can send out the others. These are copies, so run `enable` again after pulling role changes. Set `UD_HARNESS=claude` for the headless `review` command.
+- Claude Code: `enable` writes the roles into `~/.claude/agents/` and the skills into `~/.claude/skills/`. Start a role as the main agent with `claude --agent ruler` or `claude --agent creator`, so it can send out the others. These are copies, so run `enable` again after pulling role changes. Set `UD_HARNESS=claude` for the headless commands (`review`, `propose`).
 - pi, with the pi-subagents package: `enable` links the roles and skills, so they follow the checkout.
 
 Without either, you write specs by hand and start each task yourself, and everything else here works the same.
@@ -67,5 +67,6 @@ When the last task's PR merges, the workflow marks the spec `built`, removes the
 ## Optional extras
 
 - **Now pages.** `questions` and `sync-tasks` find your projects through a folder of pages, `🌀 Now/<project>.md` (or `🌀 Now/<project>/<project>.md`), each with `repo: <owner>/<repo>` and `path: <checkout>` in its frontmatter. Set `UD_NOW_DIR` to that folder.
+- **The Magician.** `bin/unconscious propose <project>` writes the Proposed next section of that project's Now page: one issue to do next and up to four more. With no project it does every page. You run it by hand; nothing schedules it.
 - **Topiary.** To have tasks become Topiary cards instead of job-log lines, run `bin/unconscious schedule tasks` on the Linux host that runs Topiary. Every 5 minutes it makes cards for each `ud:build` issue in a project whose Now page `path:` is a board, and comments the card ids on the issue. Actions runners usually can't reach the board, so the workflow keeps printing tasks to its log. Before you turn it on, `sync-tasks --dry-run` lists the cards it would make; `sync-tasks --triage` puts an existing backlog in Triage, where pickup never starts it.
 - **Updating.** The workflow's `UD_REF` is `main`, so CI runs this repo's latest commit. To hold a project on one version, set `UD_REF` to a commit.

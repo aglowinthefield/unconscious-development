@@ -3,7 +3,7 @@ status: accepted
 proposed: 2026-11-16
 ---
 
-UD runs two loops. In the planning loop, you decide what work exists, as issues on GitHub. In the autonomous loop, the cast turns that work into PRs. You come back in only to review the PR.
+UD runs two loops. In the planning loop, you decide what work exists, as issues on GitHub. If you keep Now pages, the Magician proposes which to spec next when you run `propose`. In the autonomous loop, the cast turns that work into PRs. You come back in only to review the PR.
 
 ## Where things live
 
@@ -33,7 +33,7 @@ flowchart LR
 
   subgraph Vault["Obsidian (optional)"]
     direction TB
-    Notes["Planning notes"]
+    Notes["Planning notes and<br/>the Magician's proposals"]
   end
 
   Self -- "1 open an issue" --> Issues
@@ -44,7 +44,7 @@ flowchart LR
   Topiary -.-> PRs
   PRs -- "5 you merge; the last task closes the issue" --> Issues
 
-  Notes -. "you turn a note into an issue" .-> Issues
+  Notes -. "you turn a note into an issue,<br/>or pick a proposed one" .-> Issues
 
   classDef core fill:#eceff1,stroke:#546e7a,color:#263238
   classDef repo fill:#e8f5e9,stroke:#43a047,color:#1b5e20
@@ -60,7 +60,7 @@ flowchart LR
 ```mermaid
 flowchart TD
   subgraph Plan["Planning loop: you"]
-    D["You pick work<br/>from issues, specs, Personas"] --> I["Issue: ud:spec"]
+    D["You pick work<br/>from issues, specs, Personas,<br/>or the Magician's proposals"] --> I["Issue: ud:spec"]
     I --> T{"Tier?"}
     T -- "trivial" --> TC["The Ruler drafts criteria into the issue<br/>You add ud:build"]
     T -- "designed" --> SP["Spec PR on spec/&lt;issue&gt;<br/>you and the Ruler draft spec and plan"]

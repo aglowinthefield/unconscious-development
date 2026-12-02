@@ -14,7 +14,7 @@ Where the harness can reach more than one model family, send the Shadow and Tric
 
 The Explorer greps and cites, so a fast model does it as well as the strongest one for a fraction of the cost. Pin it per install rather than in the role file, which has to work with any provider: in pi, set `subagents.agentOverrides.explorer.model` in `~/.pi/agent/settings.json`.
 
-The Self isn't here: you are the Self. The Ruler loads the `spec` skill from `skills/spec/` and may send only an Explorer or a Shadow.
+The Self and Magician aren't here. You are the Self. The Magician is the `propose` skill (`skills/propose/`), run in a session or headless with `bin/unconscious propose`. The Ruler loads the `spec` skill from `skills/spec/` and may send only an Explorer or a Shadow.
 
 The format is pi-subagents'. `bin/unconscious enable` links these files into `~/.pi/agent/agents/unconscious/` and each `skills/<name>/` into `~/.agents/skills/`, hides pi-subagents' builtin presets and turns off billion-context's `acp_delegate`, so only the cast is reachable. `bin/unconscious disable` undoes all three; `bin/unconscious status` shows what's on. Both take effect in new sessions.
 
