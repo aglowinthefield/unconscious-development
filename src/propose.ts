@@ -1,6 +1,7 @@
 // The Magician, headless: one agent run with the propose skill for each project page. Each stage of
-// the skill prints when the agent reaches it, so a run that takes minutes shows where it is, and
-// each page ends with how long it took, what it cost and the agent's reply.
+// the skill prints when the agent reaches it, and anything else it does prints as a Jungian aside,
+// so a run that takes minutes shows it's alive and where it is. Each page ends with how long it
+// took, what it cost and the agent's reply.
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -78,12 +79,43 @@ const INPUTS: [stage: string, mentions: RegExp][] = [
 ];
 
 // The stages of the skill a tool call belongs to, so progress reads as the skill's steps and not
-// as shell commands. A call that fits none, such as a look at the code, has no stage.
+// as shell commands. A call that fits none, such as a look at the code, gets an aside.
 function stages(tool: string, about: string, page: string): string[] {
   const onPage = about.includes(basename(page));
   if (/edit|write/.test(tool)) return onPage ? ["Writing Proposed next"] : [];
   const inputs = INPUTS.filter(([, mentions]) => mentions.test(about)).map(([stage]) => stage);
   return onPage ? ["Reading the page", ...inputs] : inputs;
+}
+
+// What the Magician is said to be doing when a tool call fits no stage. None names a member of the
+// cast, so "Integrating the shadow" can't be read as a Shadow review.
+const ASIDES = [
+  "Analyzing dream symbols",
+  "Consulting the collective unconscious",
+  "Following a synchronicity",
+  "Amplifying an archetype",
+  "Withdrawing a projection",
+  "Circling the mandala",
+  "Listening to the anima",
+  "Entering active imagination",
+  "Holding the tension of opposites",
+  "Stirring the alchemical vessel",
+  "Taking the night sea journey",
+  "Untangling a complex",
+  "Paging through the Red Book",
+  "Timing a word association",
+];
+
+// Deals the asides in a shuffled order, so none repeats until every one has been used.
+function dealer(): () => string {
+  let deck: string[] = [];
+  return () => {
+    if (!deck.length)
+      deck = ASIDES.map((a) => [Math.random(), a] as const)
+        .sort(([x], [y]) => x - y)
+        .map(([, a]) => a);
+    return deck.pop()!;
+  };
 }
 
 const took = (ms: number) => {
@@ -95,7 +127,7 @@ const progress = (line: string) => process.stderr.write(`${line}\n`);
 
 // One page: run the agent, print each stage it reaches, and check the page changed. Returns what
 // went wrong.
-async function run(page: ProjectPage, o: Options): Promise<{ problem: string; cost: number }> {
+async function run(page: ProjectPage, o: Options, aside: () => string): Promise<{ problem: string; cost: number }> {
   const file = join(o.dir, page.file);
   const before = readFileSync(file, "utf8");
   const started = Date.now();
@@ -115,9 +147,13 @@ async function run(page: ProjectPage, o: Options): Promise<{ problem: string; co
   const reached = new Set<string>();
   for await (const line of createInterface({ input: child.stdout })) {
     const told = read(o.harness, line);
-    for (const stage of told.calls.flatMap(([tool, about]) => stages(tool, about, file))) {
-      if (!reached.has(stage)) progress(`  ${stage}`);
-      reached.add(stage);
+    for (const [tool, about] of told.calls) {
+      const fits = stages(tool, about, file);
+      if (!fits.length) progress(`  ${c.dim(aside())}`);
+      for (const stage of fits) {
+        if (!reached.has(stage)) progress(`  ${stage}`);
+        reached.add(stage);
+      }
     }
     if (told.reply) reply = told.reply;
     if (told.cost) cost = o.harness === "pi" ? cost + told.cost : told.cost;
@@ -143,13 +179,14 @@ export async function propose(target: string, o: Options): Promise<number> {
     return 2;
   }
   const started = Date.now();
+  const aside = dealer();
   let failed = 0;
   let cost = 0;
   for (const [i, page] of pages.entries()) {
     progress(
       `${i ? "\n" : ""}${c.bold(basename(page.file, ".md"))} ${c.dim(`(${i + 1} of ${pages.length}, ${o.harness})`)}`,
     );
-    const r = await run(page, o);
+    const r = await run(page, o, aside);
     if (r.problem) failed++;
     cost += r.cost;
   }

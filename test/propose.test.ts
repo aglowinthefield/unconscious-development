@@ -29,6 +29,7 @@ call("bash", { command: "cd " + repo + " && unconscious next --root . --repo o/"
 if (process.env.FAKE_EXIT === project) process.exit(1);
 call("bash", { command: "gh issue list -R o/" + project + " --limit 100; gh pr list -R o/" + project + " --state merged" });
 call("bash", { command: "sed -n 1,40p " + repo + "/src/main.ts" });
+call("bash", { command: "ls " + repo + "/src" });
 call("bash", { command: "gh issue view 7 -R o/" + project });
 call(me === "pi" ? "read" : "Read", { [me === "pi" ? "path" : "file_path"]: repo + "/docs/personas/billing.md" });
 if (process.env.FAKE_IDLE !== project) fs.appendFileSync(page, "\\n## Proposed next\\n");
@@ -79,7 +80,7 @@ function setup() {
 }
 
 // The stages the fake agent's tool calls reach, as propose prints them: each once, in the skill's
-// words, with nothing for the look at the code and nothing of the commands themselves.
+// words, with nothing of the commands themselves.
 const STAGES = [
   "  Reading the page",
   "  Checking what's waiting and stuck",
@@ -90,6 +91,21 @@ const STAGES = [
 ];
 const untimed = (s: string) => s.replace(/ in \d+s,/g, " in Ns,");
 
+// Checks propose's progress: the expected lines in order, plus the asides. The fake agent's two looks
+// at the code fit no stage, so each page shows two asides in their place, right after "Checking what
+// merged". An aside is drawn at random, says nothing of the command, and isn't repeated in a run.
+function assertProgress(stderr: string, expected: string[], pages: number) {
+  const lines = untimed(stderr).split("\n");
+  const asides = lines.filter((l) => !expected.includes(l));
+  assert.equal(lines.filter((l) => expected.includes(l)).join("\n"), expected.join("\n"));
+  assert.equal(asides.length, 2 * pages, stderr);
+  assert.equal(new Set(asides).size, asides.length, stderr);
+  for (const a of asides) assert.match(a, /^  [A-Z][a-z]+ing [A-Za-z ]+$/, stderr);
+  lines.forEach((l, i) => {
+    if (l === "  Checking what merged") assert.deepEqual(lines.slice(i + 1, i + 3), asides.splice(0, 2), stderr);
+  });
+}
+
 test("propose with no project prints its usage and the projects, and starts no agent", () => {
   const { propose, runs } = setup();
   const r = propose([]);
@@ -98,7 +114,7 @@ test("propose with no project prints its usage and the projects, and starts no a
   assert.deepEqual(runs(), []);
 });
 
-test("propose all runs the Magician once per project page, printing each stage it reaches", () => {
+test("propose all runs the Magician once per project page, printing each stage it reaches and an aside for anything else", () => {
   const { propose, runs, now } = setup();
   const r = propose(["all"]);
   assert.equal(r.status, 0, r.stderr);
@@ -108,19 +124,17 @@ test("propose all runs the Magician once per project page, printing each stage i
   assert.ok(prompts[1].includes(`the project page ${join(now, "beta", "beta.md")}.`), prompts[1]);
   for (const run of runs()) assert.equal(run[run.indexOf("--skill") + 1], join(root, "skills", "propose"));
 
-  assert.equal(
-    untimed(r.stderr),
-    [
-      "alpha (1 of 2, pi)",
-      ...STAGES,
-      `  ✓ wrote ${join(now, "alpha.md")} in Ns, $0.25`,
-      "",
-      "beta (2 of 2, pi)",
-      ...STAGES,
-      `  ✓ wrote ${join(now, "beta", "beta.md")} in Ns, $0.25`,
-      "",
-    ].join("\n"),
-  );
+  const expected = [
+    "alpha (1 of 2, pi)",
+    ...STAGES,
+    `  ✓ wrote ${join(now, "alpha.md")} in Ns, $0.25`,
+    "",
+    "beta (2 of 2, pi)",
+    ...STAGES,
+    `  ✓ wrote ${join(now, "beta", "beta.md")} in Ns, $0.25`,
+    "",
+  ];
+  assertProgress(r.stderr, expected, 2);
   assert.match(
     r.stdout,
     /^Do next: an issue of alpha\nDo next: an issue of beta\n\npropose: 2 of 2 pages written in \d+s, \$0\.50\n$/,
@@ -137,10 +151,8 @@ test("propose PROJECT runs only that project, and Claude gets the prompt first a
   assert.deepEqual([harness, flag], ["claude", "-p"]);
   assert.ok(prompt.includes(`the project page ${join(now, "beta", "beta.md")}.`), prompt);
   assert.equal(rest[rest.indexOf("--add-dir") + 1], now);
-  assert.equal(
-    untimed(r.stderr),
-    ["beta (1 of 1, claude)", ...STAGES, `  ✓ wrote ${join(now, "beta", "beta.md")} in Ns, $0.25`, ""].join("\n"),
-  );
+  const expected = ["beta (1 of 1, claude)", ...STAGES, `  ✓ wrote ${join(now, "beta", "beta.md")} in Ns, $0.25`, ""];
+  assertProgress(r.stderr, expected, 1);
   assert.equal(r.stdout, "Do next: an issue of beta\n");
 });
 
