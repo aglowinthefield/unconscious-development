@@ -9,8 +9,9 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 // Stands in for pi and claude. It records its arguments, prints the JSON stream that harness
-// prints, and edits the page its prompt names, as the Magician would. FAKE_EXIT=<project> makes
-// that project's run exit 1, and FAKE_IDLE=<project> makes it finish without touching the page.
+// prints for the tool calls a Magician makes, and edits the page its prompt names.
+// FAKE_EXIT=<project> makes that project's run exit 1, and FAKE_IDLE=<project> makes it finish
+// without touching the page.
 const AGENT = `#!/usr/bin/env node
 const fs = require("fs"), path = require("path");
 const me = path.basename(process.argv[1]), args = process.argv.slice(2);
@@ -18,16 +19,27 @@ fs.appendFileSync(path.join(process.env.HOME, "runs"), JSON.stringify([me, ...ar
 const page = /project page (.*\\.md)\\. Today/.exec(args.join(" "))[1];
 const project = path.basename(page, ".md");
 const say = (o) => console.log(JSON.stringify(o));
-const next = "unconscious next --root ~/code/" + project;
-if (me === "pi") say({ type: "tool_execution_start", toolName: "bash", args: { command: next, timeout: null } });
-else say({ type: "assistant", message: { content: [{ type: "tool_use", name: "Bash", input: { command: next } }] } });
+const repo = "~/code/" + project;
+const call = (tool, args) =>
+  me === "pi"
+    ? say({ type: "tool_execution_start", toolName: tool, args })
+    : say({ type: "assistant", message: { content: [{ type: "tool_use", name: tool, input: args }] } });
+call(me === "pi" ? "read" : "Read", { [me === "pi" ? "path" : "file_path"]: page });
+call("bash", { command: "cd " + repo + " && unconscious next --root . --repo o/" + project });
 if (process.env.FAKE_EXIT === project) process.exit(1);
+call("bash", { command: "gh issue list -R o/" + project + " --limit 100; gh pr list -R o/" + project + " --state merged" });
+call("bash", { command: "sed -n 1,40p " + repo + "/src/main.ts" });
+call("bash", { command: "gh issue view 7 -R o/" + project });
+call(me === "pi" ? "read" : "Read", { [me === "pi" ? "path" : "file_path"]: repo + "/docs/personas/billing.md" });
 if (process.env.FAKE_IDLE !== project) fs.appendFileSync(page, "\\n## Proposed next\\n");
 const reply = "Do next: an issue of " + project;
 if (me === "pi") {
-  say({ type: "tool_execution_start", toolName: "edit", args: { path: page, edits: [] } });
+  call("edit", { path: page, edits: [] });
   say({ type: "turn_end", message: { content: [{ type: "text", text: reply }], usage: { cost: { total: 0.25 } } } });
-} else say({ type: "result", result: reply, total_cost_usd: 0.25, is_error: false });
+} else {
+  call("Edit", { file_path: page, old_string: "see docs/specs", new_string: "## Proposed next" });
+  say({ type: "result", result: reply, total_cost_usd: 0.25, is_error: false });
+}
 `;
 
 // A Now folder with two project pages and two pages that aren't projects, and the fake agents on PATH.
@@ -66,6 +78,18 @@ function setup() {
   return { propose, runs, now };
 }
 
+// The stages the fake agent's tool calls reach, as propose prints them: each once, in the skill's
+// words, with nothing for the look at the code and nothing of the commands themselves.
+const STAGES = [
+  "  Reading the page",
+  "  Checking what's waiting and stuck",
+  "  Reading open issues",
+  "  Checking what merged",
+  "  Reading Personas",
+  "  Writing Proposed next",
+];
+const untimed = (s: string) => s.replace(/ in \d+s,/g, " in Ns,");
+
 test("propose with no project prints its usage and the projects, and starts no agent", () => {
   const { propose, runs } = setup();
   const r = propose([]);
@@ -74,7 +98,7 @@ test("propose with no project prints its usage and the projects, and starts no a
   assert.deepEqual(runs(), []);
 });
 
-test("propose all runs the Magician once per project page, printing each step as it happens", () => {
+test("propose all runs the Magician once per project page, printing each stage it reaches", () => {
   const { propose, runs, now } = setup();
   const r = propose(["all"]);
   assert.equal(r.status, 0, r.stderr);
@@ -84,12 +108,19 @@ test("propose all runs the Magician once per project page, printing each step as
   assert.ok(prompts[1].includes(`the project page ${join(now, "beta", "beta.md")}.`), prompts[1]);
   for (const run of runs()) assert.equal(run[run.indexOf("--skill") + 1], join(root, "skills", "propose"));
 
-  const progress = r.stderr.split("\n").map((l) => l.trim());
-  const at = (line: string) => progress.indexOf(line);
-  assert.ok(at("alpha (1 of 2, pi)") >= 0, r.stderr);
-  assert.ok(at("bash   unconscious next --root ~/code/alpha") > at("alpha (1 of 2, pi)"), r.stderr);
-  assert.ok(at("beta (2 of 2, pi)") > at("bash   unconscious next --root ~/code/alpha"), r.stderr);
-  assert.match(r.stderr, /✓ wrote \S+alpha\.md in \d+s, \$0\.25/);
+  assert.equal(
+    untimed(r.stderr),
+    [
+      "alpha (1 of 2, pi)",
+      ...STAGES,
+      `  ✓ wrote ${join(now, "alpha.md")} in Ns, $0.25`,
+      "",
+      "beta (2 of 2, pi)",
+      ...STAGES,
+      `  ✓ wrote ${join(now, "beta", "beta.md")} in Ns, $0.25`,
+      "",
+    ].join("\n"),
+  );
   assert.match(
     r.stdout,
     /^Do next: an issue of alpha\nDo next: an issue of beta\n\npropose: 2 of 2 pages written in \d+s, \$0\.50\n$/,
@@ -106,7 +137,10 @@ test("propose PROJECT runs only that project, and Claude gets the prompt first a
   assert.deepEqual([harness, flag], ["claude", "-p"]);
   assert.ok(prompt.includes(`the project page ${join(now, "beta", "beta.md")}.`), prompt);
   assert.equal(rest[rest.indexOf("--add-dir") + 1], now);
-  assert.match(r.stderr, /beta \(1 of 1, claude\)\n\s+bash\s+unconscious next --root ~\/code\/beta\n/);
+  assert.equal(
+    untimed(r.stderr),
+    ["beta (1 of 1, claude)", ...STAGES, `  ✓ wrote ${join(now, "beta", "beta.md")} in Ns, $0.25`, ""].join("\n"),
+  );
   assert.equal(r.stdout, "Do next: an issue of beta\n");
 });
 
