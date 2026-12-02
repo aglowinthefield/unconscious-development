@@ -1,7 +1,7 @@
 // The Magician, headless: one agent run with the propose skill for each project page. Each stage of
 // the skill prints when the agent reaches it, and anything else it does prints as a Jungian aside,
-// so a run that takes minutes shows it's alive and where it is. Each page ends with how long it
-// took, what it cost and the agent's reply.
+// so a run that takes minutes shows it's alive and where it is. On a terminal the newest line turns
+// a moon. Each page ends with how long it took, what it cost and the agent's reply.
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -125,6 +125,73 @@ const took = (ms: number) => {
 const spent = (dollars: number) => (dollars ? `, $${dollars.toFixed(2)}` : "");
 const progress = (line: string) => process.stderr.write(`${line}\n`);
 
+const MOON = ["◐", "◓", "◑", "◒"]; // Topiary's spinner: a quarter turn every 250 ms
+const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+
+type Kind = "stage" | "aside" | "wait"; // a wait shows only while it lasts
+
+// A page's progress lines, on stderr. On a terminal the newest line turns a moon beside the run's
+// clock until the next line settles it. Anywhere else each line prints once, plain, as it starts.
+function ticker(started: number) {
+  const out = process.stderr;
+  const live = Boolean(out.isTTY) && process.env.TERM !== "dumb";
+  let turning: [kind: Kind, label: string] | undefined;
+  const wipe = () => out.write("\r\x1b[2K");
+  const draw = () => {
+    if (!turning) return;
+    const [kind, label] = turning;
+    const ms = Date.now() - started;
+    const text = label.slice(0, (out.columns || 80) - 12); // a line that wraps can't be wiped
+    wipe();
+    out.write(
+      `  ${c.cmd(MOON[Math.floor(ms / 250) % MOON.length])} ${kind === "stage" ? text : c.dim(text)}  ${c.dim(clock(ms))}`,
+    );
+  };
+  const settle = () => {
+    if (!turning) return;
+    const [kind, label] = turning;
+    turning = undefined;
+    wipe();
+    if (kind === "stage") out.write(`  ${yes(label)}\n`);
+    if (kind === "aside") out.write(`  ${c.dim(`☾ ${label}`)}\n`);
+  };
+  const stop = () => {
+    settle();
+    clearInterval(timer);
+    out.write("\x1b[?25h"); // show the cursor again
+    process.off("SIGINT", interrupted);
+  };
+  const interrupted = () => {
+    turning = undefined;
+    wipe();
+    stop();
+    process.exit(130);
+  };
+  let timer: NodeJS.Timeout | undefined;
+  if (live) {
+    out.write("\x1b[?25l"); // hide the cursor, which would sit blinking after the clock
+    timer = setInterval(draw, 250);
+    process.once("SIGINT", interrupted);
+  }
+  return {
+    // A new line. The one before it settles.
+    line(kind: Kind, label: string) {
+      if (live) {
+        settle();
+        turning = [kind, label];
+        draw();
+      } else if (kind !== "wait") progress(`  ${kind === "aside" ? c.dim(label) : label}`);
+    },
+    // A whole line from elsewhere, such as the agent's own stderr. It goes above the turning line.
+    note(text: string) {
+      if (live) wipe();
+      progress(text);
+      if (live) draw();
+    },
+    stop: () => (live ? stop() : undefined),
+  };
+}
+
 // One page: run the agent, print each stage it reaches, and check the page changed. Returns what
 // went wrong.
 async function run(page: ProjectPage, o: Options, aside: () => string): Promise<{ problem: string; cost: number }> {
@@ -132,8 +199,10 @@ async function run(page: ProjectPage, o: Options, aside: () => string): Promise<
   const before = readFileSync(file, "utf8");
   const started = Date.now();
   const [cmd, args] = command(file, o);
+  const tick = ticker(started);
+  tick.line("wait", "Summoning the Magician");
   const child = spawn(cmd, args, {
-    stdio: ["ignore", "pipe", "inherit"],
+    stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, PATH: `${join(o.udRoot, "bin")}:${process.env.PATH}` }, // the skill runs `unconscious next`
   });
   const exit = new Promise<string>((done) => {
@@ -142,24 +211,29 @@ async function run(page: ProjectPage, o: Options, aside: () => string): Promise<
       done(code === 0 ? "" : `${cmd} ${signal ? `stopped on ${signal}` : `exited ${code}`}`),
     );
   });
+  createInterface({ input: child.stderr }).on("line", tick.note);
   let reply = "";
   let cost = 0;
+  let problem = "";
   const reached = new Set<string>();
-  for await (const line of createInterface({ input: child.stdout })) {
-    const told = read(o.harness, line);
-    for (const [tool, about] of told.calls) {
-      const fits = stages(tool, about, file);
-      if (!fits.length) progress(`  ${c.dim(aside())}`);
-      for (const stage of fits) {
-        if (!reached.has(stage)) progress(`  ${stage}`);
-        reached.add(stage);
+  try {
+    for await (const line of createInterface({ input: child.stdout })) {
+      const told = read(o.harness, line);
+      for (const [tool, about] of told.calls) {
+        const fits = stages(tool, about, file);
+        if (!fits.length) tick.line("aside", aside());
+        for (const stage of fits) {
+          if (!reached.has(stage)) tick.line("stage", stage);
+          reached.add(stage);
+        }
       }
+      if (told.reply) reply = told.reply;
+      if (told.cost) cost = o.harness === "pi" ? cost + told.cost : told.cost;
     }
-    if (told.reply) reply = told.reply;
-    if (told.cost) cost = o.harness === "pi" ? cost + told.cost : told.cost;
+    problem = (await exit) || (readFileSync(file, "utf8") === before ? `${cmd} finished without changing ${file}` : "");
+  } finally {
+    tick.stop(); // whatever happens, the cursor comes back
   }
-  const problem =
-    (await exit) || (readFileSync(file, "utf8") === before ? `${cmd} finished without changing ${file}` : "");
   const time = `${took(Date.now() - started)}${spent(cost)}`;
   progress(`  ${problem ? no(`${problem}, after ${time}`) : yes(`wrote ${file} in ${time}`)}`);
   if (reply) console.log(reply);
