@@ -49,6 +49,7 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 | `sync-tasks` | On the host that runs Topiary, makes a card for every `ud:build` issue's tasks. `schedule tasks` runs it. |
 | `task-merged` | After the last task PR of an issue merges, marks the spec built and closes the issue. CI runs it. |
 | `review N` | The Shadow reviews PR N against its criteria. |
+| `propose [PROJECT]` | The Magician writes the Proposed next section of a project's Now page: which issues to spec next. You run it by hand. |
 
 ## Skills
 
@@ -58,6 +59,7 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 - `spec`: writes the acceptance criteria, as issue criteria for a small change or as a spec and plan.
 - `build`: builds an approved spec's next task in this session, as in `/build 42`. It sends a Creator, a Shadow, and a Trickster, then opens the task's PR. Use it instead of Topiary cards.
 - `persona`: drafts a domain's Persona from the code, and promotes the invariants that reviews propose.
+- `propose`: the Magician. Proposes which issues to spec next, in the Proposed next section of a Now page.
 
 ## CI workflows
 
@@ -75,6 +77,7 @@ The comments UD posts come from `templates/comments/`. To change one, copy it to
 | Card | Archetype | Role |
 | --- | --- | --- |
 | <img src="assets/tarot/RWS_Tarot_21_World.jpg" width="80" alt="The World"> | Self | You. Approves specs and merges. |
+| <img src="assets/tarot/RWS_Tarot_01_Magician.jpg" width="80" alt="The Magician"> | Magician | The `propose` skill. Reads a project's issues, Personas and specs, and proposes which issues to spec next. Runs only when you ask. |
 | <img src="assets/tarot/RWS_Tarot_04_Emperor.jpg" width="80" alt="The Emperor"> | Ruler | `lead`. Holds one domain's Persona, dispatches, writes specs, makes small changes. |
 | <img src="assets/tarot/RWS_Tarot_00_Fool.jpg" width="80" alt="The Fool"> | Explorer | `explorer`. Reads anything, returns paths and lines, answers questions. |
 | <img src="assets/tarot/RWS_Tarot_03_Empress.jpg" width="80" alt="The Empress"> | Creator | `creator`. Changes files, runs tests, reports. |

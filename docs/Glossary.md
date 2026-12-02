@@ -7,6 +7,7 @@ The cast is the set of agent roles. Each role is a prompt file in `docs/roles/`,
 | Name | What it does |
 |---|---|
 | Self | You. You decide what work exists, approve specs by merging them, and review the PRs the cast raises. |
+| Magician | Proposes which issues to spec next, from a project's issues, Personas, specs and Now page. Runs as the `propose` skill, only when you ask. |
 | Ruler | Writes the spec and plan for one issue with you, in your session. Can send out an Explorer or a Shadow to help. |
 | Explorer | Answers questions about the code: reads files and returns paths and line numbers. Changes nothing. |
 | Creator | Writes the code for one task, runs the tests and reports. |
@@ -47,5 +48,6 @@ All of these live in the project repo.
 | `spec-to-tasks` | Turns an issue's plan (or a trivial issue's body) into tasks for the runner. |
 | `on-merge` | After a spec PR merges, moves its issue to `ud:build` and runs `spec-to-tasks`. |
 | `task-merged` | After a task PR merges, checks whether every task of its issue has merged. If so, marks the spec `built`, removes the plan, and closes the issue or moves it to `ud:verify`. |
-| Now page | `🌀 Now/<project>.md`, or `🌀 Now/<project>/<project>.md`, usually in an Obsidian vault, with `repo:` and `path:` in its frontmatter. `questions` and `sync-tasks` read the list of projects from these pages. |
+| Now page | `🌀 Now/<project>.md`, or `🌀 Now/<project>/<project>.md`, usually in an Obsidian vault, with `repo:` and `path:` in its frontmatter. `questions` and `sync-tasks` read the list of projects from these pages, and `propose` writes its Proposed next section. |
 | `next` | Prints what's waiting on you, stuck, in flight and ready for the current repo. |
+| `propose` | Runs the Magician headless over one project's Now page, or all of them. Nothing schedules it. |

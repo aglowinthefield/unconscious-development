@@ -74,7 +74,7 @@ test("enable and disable remove a link to a skill that no longer exists, and lea
   const skills = join(home, ".claude/skills");
   mkdirSync(skills, { recursive: true });
   const ours = join(dirname(cli), "..", "skills");
-  symlinkSync(join(ours, "propose"), join(skills, "propose"));
+  symlinkSync(join(ours, "retired"), join(skills, "retired"));
   symlinkSync(join(home, "elsewhere"), join(skills, "someone-elses"));
   const linked = (name: string) => {
     try {
@@ -84,10 +84,10 @@ test("enable and disable remove a link to a skill that no longer exists, and lea
     }
   };
   ud("enable");
-  assert.deepEqual([linked("propose"), linked("someone-elses"), linked("spec")], [false, true, true]);
-  symlinkSync(join(ours, "propose"), join(skills, "propose"));
+  assert.deepEqual([linked("retired"), linked("someone-elses"), linked("spec")], [false, true, true]);
+  symlinkSync(join(ours, "retired"), join(skills, "retired"));
   ud("disable");
-  assert.deepEqual([linked("propose"), linked("someone-elses"), linked("spec")], [false, true, false]);
+  assert.deepEqual([linked("retired"), linked("someone-elses"), linked("spec")], [false, true, false]);
 });
 
 test("enable removes a role an earlier version installed, in both harnesses", () => {
