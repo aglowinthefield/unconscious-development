@@ -16,7 +16,7 @@ export type Command = {
   aliases?: string[]; // old names that still run it, with a notice on stderr
 };
 
-export const GROUPS = ["Set up", "Specs and tasks", "Cast on demand", "Now pages"] as const;
+export const GROUPS = ["Set up", "Specs and tasks", "Cast on demand"] as const;
 type Group = (typeof GROUPS)[number];
 
 const ROOT_REPO: [string, string][] = [
@@ -77,15 +77,15 @@ export const COMMANDS: Command[] = [
   {
     name: "schedule",
     group: "Set up",
-    args: "on|mirror|off",
-    summary: "run the background jobs with launchd or systemd",
+    args: "tasks|off",
+    summary: "run the background jobs with systemd",
     details:
-      "status-page every 15 minutes and propose daily at 07:00. Both are parked, so leave this off. After each status-page, a project whose Do next is done gets its own propose run (see propose-due). The jobs keep the PATH, Now folder and UD_HARNESS of the shell that turned them on. `mirror` runs only `mirror`, every 15 minutes, for a machine that reads the vault while another host runs the rest. With no argument, says whether it's on.",
+      "`tasks` runs sync-tasks every 5 minutes, on the Linux host that runs Topiary, and removes any jobs an older version scheduled. The job keeps the PATH and Now folder of the shell that turned it on. `off` removes it, and any jobs an older version scheduled. With no argument, says what's on.",
     examples: [
-      ["unconscious schedule on", ""],
-      ["tail -f ~/Library/Logs/unconscious-status-page.log", "watch a job"],
+      ["unconscious schedule tasks", ""],
+      ["journalctl --user -u unconscious-sync-tasks", "watch a job"],
     ],
-    env: ["UD_HARNESS", "UD_NOW_DIR", "UD_PROPOSE_HOUR"],
+    env: ["UD_NOW_DIR"],
   },
   {
     name: "check-spec",
@@ -112,8 +112,8 @@ export const COMMANDS: Command[] = [
     args: "",
     summary: "what's waiting on you, stuck, in flight and ready",
     details:
-      "Reads this repo's open PRs and ud: labelled issues from GitHub, the specs on origin/main, and, when the alice CLI is on the path, the board's task cards that aren't done. Prints the same sections as a Now page, without the vault.",
-    options: [["--board ID", "the Alice board"], ...ROOT_REPO],
+      "Reads this repo's open PRs and ud: labelled issues from GitHub, the specs on origin/main, and, when the topiary CLI is on the path, the board's task cards that aren't done. Prints them under Waiting on you, Stuck, In flight, Ready and Topiary, then the last CI run on main.",
+    options: [["--board ID", "the Topiary board"], ...ROOT_REPO],
     examples: [["unconscious next", ""]],
   },
   {
@@ -122,10 +122,10 @@ export const COMMANDS: Command[] = [
     args: "ISSUE",
     summary: "turn an issue's plan into tasks",
     details:
-      "Tasks are keyed gh-N/t1, gh-N/t2… They go to Alice when the alice CLI (or the older bakery-cli) is on the path, else they're printed for you to start in a session. Refuses unless the issue is labelled ud:build and its spec is approved and passes check-spec.",
+      "Tasks are keyed gh-N/t1, gh-N/t2… They go to Topiary when the topiary CLI is on the path, else they're printed for you to start in a session. Refuses unless the issue is labelled ud:build and its spec is approved and passes check-spec.",
     options: [
-      ["--runner alice|session", "where tasks go (default: alice if installed; bakery still works)"],
-      ["--board ID", "the Alice board"],
+      ["--runner topiary|session", "where tasks go (default: topiary if installed)"],
+      ["--board ID", "the Topiary board"],
       ...ROOT_REPO,
       ["--dry-run", "show the tasks, skip the state checks"],
     ],
@@ -142,15 +142,46 @@ export const COMMANDS: Command[] = [
     options: [
       ["--base SHA", "the commit before the merge"],
       ["--head SHA", "the merge (default: HEAD)"],
-      ["--runner alice|session", ""],
+      ["--runner topiary|session", ""],
       ["--board ID", ""],
       ...ROOT_REPO,
     ],
   },
   {
+    name: "sync-tasks",
+    group: "Specs and tasks",
+    args: "[PROJECT]",
+    summary: "make Topiary cards for every ud:build issue's tasks",
+    details:
+      "For the host that runs Topiary, since CI runners can't reach it. For each project page whose path: is a Topiary board, reads docs/specs from origin/main and runs spec-to-tasks on every open ud:build issue. A task that already has a card, or that an open or merged PR names, gets none; a task waiting on one with an open PR waits for a later run. An issue gets one comment naming the cards a run created. Cards start in Ready, so a board with pickup on starts them. `schedule tasks` runs it every 5 minutes.",
+    options: [
+      ["--dir DIR", "the Now folder"],
+      ["--dry-run", "list the cards it would create; create and comment nothing"],
+      ["--triage", "create cards in Triage, where pickup never starts them, as for a backlog"],
+    ],
+    env: ["UD_NOW_DIR", "DEV_VAULT"],
+    examples: [["unconscious sync-tasks Orders --dry-run", "what one project would get"]],
+  },
+  {
+    name: "questions",
+    group: "Specs and tasks",
+    args: "[PROJECT]",
+    summary: "ask spec PRs' open questions, apply replies",
+    usage: ["--pr N [--repo O/R]"],
+    details:
+      "Posts each open marker on a spec PR as a review comment, once, and turns a reply in that thread into the text that replaces the marker, committed to the PR branch. Plain replies are read by a small model; a reply in quotes or backticks goes in as written. A reply that asks back or is unclear changes nothing, and a later reply corrects the answer. A marker can be a short slot with the full question in a `> **Open:**` note on the line below; the answer removes the note. With no PR or project it reads every project with a Now page. Nothing schedules it: every 2 minutes it used up the GitHub API limit, so run it by hand.",
+    options: [
+      ["--pr N", "only PR N"],
+      ["--dir DIR", "the Now folder"],
+      ["--repo O/R", ""],
+      ["--dry-run", "say what it would post and commit"],
+    ],
+    env: ["UD_SELF", "UD_INTERPRETER_MODEL", "UD_NOW_DIR"],
+  },
+  {
     name: "task-merged",
     group: "Specs and tasks",
-    args: "--pr N | --head SHA [--base SHA]",
+    args: "--pr N | --head SHA [--base SHA] | --sweep",
     summary: "after a task merges, close out its issue",
     details:
       "When every task of the issue has a merged PR, sets the spec to built, removes its plan, and closes the issue, or moves it to ud:verify when the spec has after-deploy criteria. Pushes the spec change to the base branch, or opens a PR when the branch refuses. With --via-pr it always opens the PR, from a scratch worktree, so the checkout it runs in is never touched. The PR's title is a conventional commit, docs(<domain>): mark the <name> spec built. On GitHub, set UD_PR_TOKEN to open it with a token whose PRs run checks; one opened with Actions' GITHUB_TOKEN runs none.",
@@ -158,6 +189,7 @@ export const COMMANDS: Command[] = [
       ["--pr N", "the task PR that merged"],
       ["--head SHA", "instead of --pr: every PR merged in a push, up to this commit"],
       ["--base SHA", "with --head: the commit before the push (default: just --head)"],
+      ["--sweep", "instead: check every open ud:build and ud:human issue, finishing any a push missed"],
       ["--branch B", "where the spec change goes (default: the current branch)"],
       ["--via-pr", "always land the spec change through a PR, never a direct push"],
       ["--title T", "that PR's title, with {domain} and {name} filled in"],
@@ -184,48 +216,15 @@ export const COMMANDS: Command[] = [
   {
     name: "propose",
     group: "Cast on demand",
-    args: "[PROJECT]",
+    args: "PROJECT|all",
     summary: "the Magician proposes what to spec next",
     details:
-      "With no project, writes Proposed next on every project page. Runs one at a time: a second propose waits for the first, so two never write the same page.",
-    env: ["UD_HARNESS", "UD_NOW_DIR"],
-  },
-  {
-    name: "tick",
-    group: "Now pages",
-    summary: "status-page, then propose for each project whose Do next is done",
-    details:
-      "What the schedule runs every 15 minutes. On Linux each due project's propose runs as its own systemd unit, unconscious-propose@<page>; elsewhere they run in turn.",
-    env: ["UD_NOW_DIR", "UD_HARNESS"],
-  },
-  {
-    name: "propose-due",
-    group: "Now pages",
-    summary: "list the projects whose Do next is done",
-    details:
-      "A project is due when every issue and PR on its Do next line is closed on GitHub. Each Do next is listed once; the state is in ~/.local/state/unconscious/propose-due.json. The scheduled status-page runs propose for each one it lists.",
-    options: [["--dir DIR", "the Now folder"]],
-    env: ["UD_NOW_DIR", "DEV_VAULT"],
-  },
-  {
-    name: "mirror",
-    group: "Now pages",
-    args: "[PROJECT]",
-    summary: "keep this machine's vault Specs and Personas links at origin/main",
-    details:
-      "What status-page does for the links, without writing the pages. Obsidian Sync doesn't carry symlinks, so when another host writes the Now pages (UD_VAULT_MIRROR=off there), the machine you read the vault on runs this, or `schedule mirror`.",
-    options: [["--dir DIR", "the Now folder"]],
-    env: ["UD_NOW_DIR", "DEV_VAULT", "UD_MIRROR_DIR"],
-  },
-  {
-    name: "status-page",
-    group: "Now pages",
-    args: "[PROJECT]",
-    summary: "rebuild the 🌀 Now pages",
-    details:
-      "Any page with repo: in its frontmatter is a project page. Sections it doesn't write stay as they are; Proposed next goes first. A page with vault: FOLDER also gets Specs and Personas links in that vault folder, pointing at a worktree of the repo kept at origin/main. Exits 1 when a page fails, unless every failure was a GitHub 5xx or dropped connection, which the next run retries.",
-    options: [["--dir DIR", "the Now folder"]],
-    env: ["UD_NOW_DIR", "DEV_VAULT", "UD_MIRROR_DIR", "UD_VAULT_MIRROR"],
+      "Runs the Magician headless on one project's Now page, or with `all` on each project page in turn, one agent run per page. It writes the page's Proposed next section: one issue to do next and up to four more, chosen from the repo's open issues, Personas, specs and what `next` prints. Nothing schedules it.\nWhile it runs, it prints each stage as the agent reaches it: reading the page, checking what's waiting and stuck, reading open issues, checking what merged, reading Personas and specs, writing Proposed next. Anything else the agent does prints as a Jungian aside, such as \"Analyzing dream symbols\"; those are for fun and mean only that it's still working. On a terminal the newest line turns a moon beside the run's clock until the next line settles it; piped, each line prints once. Each page ends with how long it took, what it cost and the agent's Do next. Progress goes to stderr and the Do next to stdout. It exits 1 if an agent fails or leaves its page unchanged.\nWith no argument, prints its usage and the projects it found.",
+    examples: [
+      ["unconscious propose my-project", "write 🌀 Now/my-project.md"],
+      ["unconscious propose all", "every project page, one after another"],
+    ],
+    env: ["UD_HARNESS", "UD_NOW_DIR", "DEV_VAULT"],
   },
 ];
 
@@ -234,10 +233,8 @@ export const ENV: Record<string, string> = {
   UD_PR_TOKEN: "GitHub token that opens task-merged's PR, so its checks run (default: the ambient gh token)",
   UD_NOW_DIR: "the 🌀 Now folder (default: $DEV_VAULT/🌀 Now)",
   DEV_VAULT: "the Obsidian vault the Now folder is in",
-  UD_MIRROR_DIR:
-    "where the origin/main worktrees behind the vault's Specs and Personas live (default: ~/.local/share/unconscious/mirrors)",
-  UD_PROPOSE_HOUR: "hour propose runs at (default: 7)",
-  UD_VAULT_MIRROR: "off: status-page leaves the vault's Specs and Personas links to `mirror` on another machine",
+  UD_SELF: "logins whose replies count (default: anyone with a stake in the repo)",
+  UD_INTERPRETER_MODEL: "the model that reads replies to questions",
 };
 
 // The cast as a row of tarot cards, coloured night to dawn, each with its role's name below.
@@ -246,13 +243,12 @@ const CARDS: [role: string, numeral: string, glyph: string][] = [
   ["Magician", "I", "∞"],
   ["Ruler", "IV", "♔"],
   ["Explorer", "0", "✧"],
-  ["Sage", "IX", "✶"],
   ["Creator", "III", "♀"],
   ["Shadow", "XVIII", "☾"],
   ["Trickster", "7", "†"],
   ["Persona", "II", "◐"],
 ];
-const SHADES = [61, 62, 98, 134, 140, 176, 175, 181, 223];
+const SHADES = [61, 98, 134, 140, 176, 175, 181, 223];
 const CARD = 7;
 
 const center = (s: string, w: number) => {
@@ -390,7 +386,6 @@ export function help(args: string[]): number {
     return 0;
   }
   const near = suggest(name);
-  // The same line as the alice CLI and impression (house-style references/cli.md).
   console.error(
     `unconscious: Unknown command: ${name}.${near ? ` Did you mean ${near}?` : ""} Run unconscious help to see them all.`,
   );

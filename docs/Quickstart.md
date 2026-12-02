@@ -13,7 +13,7 @@ You need:
 
 An agent harness is optional. The cast runs in Claude Code or in pi, and `bin/unconscious enable` installs it into whichever of the two is on PATH:
 
-- Claude Code: `enable` writes the roles into `~/.claude/agents/` and the skills into `~/.claude/skills/`. Start a role as the main agent with `claude --agent ruler` or `claude --agent creator`, so it can send out the others. These are copies, so run `enable` again after pulling role changes. Set `UD_HARNESS=claude` for the headless commands (`draft`, `propose`).
+- Claude Code: `enable` writes the roles into `~/.claude/agents/` and the skills into `~/.claude/skills/`. Start a role as the main agent with `claude --agent ruler` or `claude --agent creator`, so it can send out the others. These are copies, so run `enable` again after pulling role changes. Set `UD_HARNESS=claude` for the headless commands (`review`, `propose`).
 - pi, with the pi-subagents package: `enable` links the roles and skills, so they follow the checkout.
 
 Without either, you write specs by hand and start each task yourself, and everything else here works the same.
@@ -38,7 +38,7 @@ Without either, you write specs by hand and start each task yourself, and everyt
 4. Write the spec and plan. With the cast, ask your pi session to use the spec skill on the issue; the Ruler drafts both with you. By hand, copy `skills/spec/templates/spec.md` to `docs/specs/<domain>/<behaviour>.md` and `plan.md` to `<behaviour>.plan.md` beside it, and fill them in. The spec's `issues` and the plan's `issue` are the issue's URL.
 5. Where you can't decide something yet, write `[NEEDS CLARIFICATION: <question>]` at the spot the answer belongs.
 6. Run `~/code/unconscious-development/bin/unconscious check-spec` until it reports only your open questions, then push and open the PR. CI runs the same check and leaves a comment on the PR saying why it fails.
-7. Answer each open question by replacing its marker in the file and pushing.
+7. Answer each open question by replacing its marker in the file and pushing. Or run `bin/unconscious questions --pr <n>` to post each one as a PR thread, reply there, and run it again to write your replies into the spec and commit them.
 8. When no questions remain, set the spec's `status: approved` and merge the PR. The workflow moves the issue to `ud:build` and lists the plan's tasks in its job log.
 
 Then go to [Do the tasks](#do-the-tasks).
@@ -66,7 +66,7 @@ When the last task's PR merges, the workflow marks the spec `built`, removes the
 
 ## Optional extras
 
-- **Now pages.** In an Obsidian vault, a `🌀 Now/<project>.md` page with `repo: <owner>/<repo>` in its frontmatter gets rebuilt by `bin/unconscious status-page`, showing what's waiting on you, stuck, in flight and ready. Set `UD_NOW_DIR` to that folder.
-- **The Magician.** `bin/unconscious propose` writes the Proposed next section of each Now page.
-- **Alice.** To have tasks become Alice cards instead of job-log lines, run the workflow on a runner that can reach your board, and set `UD_RUNNER: alice` and `ALICE_URL` in it.
+- **Now pages.** `questions` and `sync-tasks` find your projects through a folder of pages, `🌀 Now/<project>.md` (or `🌀 Now/<project>/<project>.md`), each with `repo: <owner>/<repo>` and `path: <checkout>` in its frontmatter. Set `UD_NOW_DIR` to that folder.
+- **The Magician.** `bin/unconscious propose <project>` writes the Proposed next section of that project's Now page: one issue to do next and up to four more. `propose all` does every page, one after another. It prints each stage as the agent reaches it, such as reading open issues, then the time and cost. You run it by hand; nothing schedules it.
+- **Topiary.** To have tasks become Topiary cards instead of job-log lines, run `bin/unconscious schedule tasks` on the Linux host that runs Topiary. Every 5 minutes it makes cards for each `ud:build` issue in a project whose Now page `path:` is a board, and comments the card ids on the issue. Actions runners usually can't reach the board, so the workflow keeps printing tasks to its log. Before you turn it on, `sync-tasks --dry-run` lists the cards it would make; `sync-tasks --triage` puts an existing backlog in Triage, where pickup never starts it.
 - **Updating.** The workflow's `UD_REF` is `main`, so CI runs this repo's latest commit. To hold a project on one version, set `UD_REF` to a commit.

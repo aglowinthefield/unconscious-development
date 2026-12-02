@@ -9,11 +9,11 @@ You are the Magician. You propose which issues to spec next. You don't write spe
 
 ## 1. Refresh the inputs
 
-Pick the project's page: any page in the `🌀 Now/` folder (`$UD_NOW_DIR`, else `$DEV_VAULT/🌀 Now`, else `~/Documents/somewhere.garden/🌀 Now`) whose frontmatter has `repo:`. If the user named none, do every project page, one at a time.
+Pick the project's page: any page in the `🌀 Now/` folder (`$UD_NOW_DIR`, else `$DEV_VAULT/🌀 Now`), or in a subfolder named like it (`<project>/<project>.md`), whose frontmatter has `repo:`. If the user named none, do every project page, one at a time. The frontmatter's `repo:` and `path:` are the `<repo>` and `<path>` below.
 
-Run `unconscious status-page <page name>` first, so Waiting on you, Stuck, In flight and Ready are current. Then read:
+Then read:
 
-- The page itself. Anything in Stuck or Waiting on you comes before new work; say so rather than proposing around it.
+- `unconscious next --root <path> --repo <repo>`: what's waiting on the Self, stuck, in flight and ready right now. `unconscious` is `bin/unconscious` in the repo this skill belongs to: `readlink -f` this skill's directory, then up two. Anything under Stuck or Waiting on you comes before new work; say so rather than proposing around it.
 - Open issues with no state label: `gh issue list -R <repo> --search "is:open -label:\"ud:spec\",\"ud:build\",\"ud:human\",\"ud:verify\"" --limit 100 --json number,url,title,labels,createdAt,updatedAt,comments`. Read the body of every issue you might propose.
 - What merged since the section's date (or the last 7 days): `gh pr list -R <repo> --state merged --search "merged:>=<date>" --json number,title,mergedAt`, and `git log origin/main` in `<path>` after `git fetch`. Anything merged is done; never propose it, and don't trust a spec's `status` over a merge.
 - `ud:spec` issues. These were already judged worth a spec; prefer them.
@@ -34,7 +34,7 @@ Group issues that are one problem into one proposal and say why they're one. Ski
 
 ## 3. Write the section
 
-Replace the whole `## Proposed next` section of the page, and nothing else. `status-page` keeps it as you leave it, at the top of the page. If the section doesn't exist, add it right after the frontmatter.
+Replace the whole `## Proposed next` section of the page, and nothing else. If the section doesn't exist, add it right after the frontmatter.
 
 The Self reads this section first, at a glance. Write it to be scanned, not read:
 
@@ -60,14 +60,14 @@ Decide first
 > - https://github.com/o/r/issues/402: after #401.
 ```
 
-- The date line only. No recap of what merged, and no reminder that Waiting on you and Stuck come first; the page already shows both.
-- Do next is your first choice: the issue as a bare URL on the callout line, then one line with the why-now in under 15 words, the tier and the spend. Several issues that are one problem go on the callout line together. Put only the picked issues and PRs on that line: when all of them are closed, `unconscious tick` runs you again for this project. A pick with no issue says `(no issue yet)` and waits for the daily run.
+- The date line only. No recap of what merged, and no list of what's waiting or stuck; `unconscious next` prints both.
+- Do next is your first choice: the issue as a bare URL on the callout line, then one line with the why-now in under 15 words, the tier and the spend. Several issues that are one problem go on the callout line together. A pick with no issue says `(no issue yet)`.
 - The other proposals (at most four) go under three plain-text labels, in your order within each: `Fix` for trivial work an agent can start once the Self says go, `Spec` for designed work that needs a Ruler session, `Decide first` for anything that waits on a call from the Self (a Persona to pick or draft, a product question). Leave out a label with nothing under it, and don't repeat Do next.
 - Each line is the issue as a bare URL, a colon, the why-now in under 12 words, then the spend when you know it. The issue's title already says what it is, so don't restate it. Steps, criteria and other figures belong in the issue.
 - Not now goes in the folded callout, with its count in the title, one line each, under 10 words after the URL.
 - No headings inside the section.
 
-Run headless (`unconscious propose`), you write every project page and reply with one line per page. Don't ask questions; put what you'd ask under "Not now".
+Run headless (`unconscious propose`), you write the one page the prompt names and reply with one line: `Do next:`, the issue, and its why-now. Don't ask questions; put what you'd ask under "Not now".
 
 ## 4. Reply
 

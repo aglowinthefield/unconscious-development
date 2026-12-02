@@ -7,10 +7,9 @@ The cast is the set of agent roles. Each role is a prompt file in `docs/roles/`,
 | Name | What it does |
 |---|---|
 | Self | You. You decide what work exists, approve specs by merging them, and review the PRs the cast raises. |
-| Magician | Parked. Proposes what to spec next, from a project's issues, specs and Now page. Runs as the `propose` skill. |
-| Ruler | Writes the spec and plan for one issue with you, in your session. Can send out an Explorer, a Sage or a Shadow to help. |
+| Magician | Proposes which issues to spec next, from a project's issues, Personas, specs and Now page. Runs as the `propose` skill, only when you ask. |
+| Ruler | Writes the spec and plan for one issue with you, in your session. Can send out an Explorer or a Shadow to help. |
 | Explorer | Answers questions about the code: reads files and returns paths and line numbers. Changes nothing. |
-| Sage | Proposes how to do something and in what order, with its reasons. Changes nothing. |
 | Creator | Writes the code for one task, runs the tests and reports. |
 | Shadow | Reviews the Creator's diff against the spec's acceptance criteria and the domain's invariants, with fresh context. Returns a verdict per criterion. |
 | Trickster | Runs the criteria the Shadow couldn't settle by reading, and tries to make them fail. |
@@ -38,7 +37,7 @@ All of these live in the project repo.
 | Spec PR | The PR on branch `spec/<issue>` that adds or edits a spec and adds its plan. Merging it is the approval. |
 | Task | One unit of a plan that one Creator builds, keyed `gh-<issue>/t1`. Its PR's title starts with the key and its body says `Refs #<issue>`, so the merge job can tell when every task is done. |
 | Vessel | One agent session, in its own worktree, that carries a task from start to PR. |
-| Runner | What runs vessels: Alice when it's installed, or a `/build` session you start. Without Alice, tasks are printed for you to start. |
+| Runner | What runs vessels: Topiary when it's installed, or a `/build` session you start. Without Topiary, tasks are printed for you to start. |
 | Tracker | Where issues and PRs live. GitHub is the only one so far. |
 
 ## Tools
@@ -49,4 +48,6 @@ All of these live in the project repo.
 | `spec-to-tasks` | Turns an issue's plan (or a trivial issue's body) into tasks for the runner. |
 | `on-merge` | After a spec PR merges, moves its issue to `ud:build` and runs `spec-to-tasks`. |
 | `task-merged` | After a task PR merges, checks whether every task of its issue has merged. If so, marks the spec `built`, removes the plan, and closes the issue or moves it to `ud:verify`. |
-| Now page | `🌀 Now/<project>.md` in an Obsidian vault: what's waiting on you, stuck, in flight and ready, rebuilt by `status-page`. Parked. |
+| Now page | `🌀 Now/<project>.md`, or `🌀 Now/<project>/<project>.md`, usually in an Obsidian vault, with `repo:` and `path:` in its frontmatter. `questions` and `sync-tasks` read the list of projects from these pages, and `propose` writes its Proposed next section. |
+| `next` | Prints what's waiting on you, stuck, in flight and ready for the current repo. |
+| `propose` | Runs the Magician headless on one project's Now page, or on each of them with `all`. Nothing schedules it. |

@@ -4,7 +4,16 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { builtChange, closingComment, decide, markBuilt, refersTo, taskIdsIn, taskMerged } from "../src/task-merged.ts";
+import {
+  builtChange,
+  closingComment,
+  decide,
+  handedOutChanges,
+  markBuilt,
+  refersTo,
+  taskIdsIn,
+  taskMerged,
+} from "../src/task-merged.ts";
 import type { Change, Issue, Tracker } from "../src/tracker/tracker.ts";
 import { PLAN, SPEC, repo } from "./fixtures.ts";
 
@@ -193,4 +202,33 @@ test("a closing comment that fails doesn't stop the issue closing", () => {
   };
   taskMerged(root, tracker, [pr(2, "gh-412/t2")], {});
   assert.equal(calls.at(-1), "close");
+});
+
+test("a sweep picks up the task PRs of handed-out issues, but not a PR that only mentions one", () => {
+  const building = issue();
+  const waiting = issue({ number: 500, labels: ["ready-for-human"] });
+  const merged: Record<number, Change[]> = {
+    412: [pr(1, "gh-412/t1: mutation", ""), pr(2, "Unrelated", "Found while looking at #412")],
+    500: [pr(3, "Fix copy", "Refs #500"), pr(1, "gh-412/t1: mutation", "")],
+  };
+  const tracker = {
+    openIssues: (state: string) =>
+      state === "ready-for-agent" ? [building] : state === "ready-for-human" ? [waiting] : [],
+    mergedChangesFor: (i: Issue) => merged[i.number] ?? [],
+  } as unknown as Tracker;
+  assert.deepEqual(
+    handedOutChanges(tracker).map((c) => c.number),
+    [1, 3],
+  );
+});
+
+test("a push that merges two tasks of one issue finishes it once, before search has indexed either", () => {
+  const { root, calls, tracker } = project();
+  (tracker as any).mergedChangesFor = () => [];
+  taskMerged(root, tracker, [pr(1, "gh-412/t1"), pr(2, "gh-412/t2")], { viaPr: true });
+  assert.equal(calls.filter((c) => c.startsWith("comment")).length, 1);
+  assert.match(
+    calls.find((c) => c.startsWith("comment"))!,
+    /\(#1, #2\)/,
+  );
 });

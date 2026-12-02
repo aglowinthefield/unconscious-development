@@ -7,7 +7,7 @@ import type { Issue, Tracker } from "../src/tracker/tracker.ts";
 import { PERSONA, PLAN, SPEC, repo } from "./fixtures.ts";
 
 // A merge that adds an approved spec and plan for #412, run against an issue in `labels`.
-function merge(labels: string[]) {
+function merge(labels: string[], earlier = false) {
   const git = (cwd: string, ...args: string[]) =>
     execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   const root = repo({ "README.md": "x\n" });
@@ -44,7 +44,8 @@ function merge(labels: string[]) {
     comment: () => calls.push("comment"),
   } as unknown as Tracker;
   const runner: Runner = { name: "fake", createTask: (t) => (calls.push(`task ${t.key}`), t.key) };
-  onMerge(root, tracker, runner, base, "HEAD");
+  // `earlier`: the spec merged before this push's range, as when its own run was cancelled.
+  onMerge(root, tracker, runner, earlier ? git(root, "rev-parse", "HEAD") : base, "HEAD");
   return calls;
 }
 
@@ -58,4 +59,13 @@ test("a rerun after a run that failed partway creates the tasks again instead of
 
 test("an issue already verifying is left alone", () => {
   assert.deepEqual(merge(["verifying"]), []);
+});
+
+test("a spec approved in an earlier merge whose issue was never flipped is flipped", () => {
+  assert.deepEqual(merge([], true), ["state ready-for-agent", "comment", "task gh-412/t1", "task gh-412/t2"]);
+});
+
+test("a spec approved in an earlier merge whose issue already has a state is left alone", () => {
+  assert.deepEqual(merge(["ready-for-agent"], true), []);
+  assert.deepEqual(merge(["ready-for-human"], true), []);
 });

@@ -1,6 +1,6 @@
 ---
 name: build
-description: "Build an approved spec's next task in this session. Takes an issue id, picks the next task from its plan, opens the task's worktree (stacked on an unmerged parent), sends a Creator, then a Shadow and a Trickster, and opens the task's PR. Use when the user says \"/build 6983\", \"build 6983\", \"build gh-6983/t2\", \"do the next task of 6983\", or wants an approved spec's tasks done without Alice."
+description: "Build an approved spec's next task in this session. Takes an issue id, picks the next task from its plan, opens the task's worktree (stacked on an unmerged parent), sends a Creator, then a Shadow and a Trickster, and opens the task's PR. Use when the user says \"/build 42\", \"build 42\", \"build gh-42/t2\", \"do the next task of 42\", or wants an approved spec's tasks done without Topiary."
 ---
 
 # Build
@@ -9,7 +9,7 @@ Takes an approved issue to one task's PR, from an interactive session. You dispa
 
 ## 1. Find the issue and its tasks
 
-The argument is an issue (`6983`, `owner/repo#6983`, a URL), optionally with a task (`t2`, `gh-6983/t2`). Find the repo and checkout as the `issue` skill's step 1 does.
+The argument is an issue (`42`, `owner/repo#42`, a URL), optionally with a task (`t2`, `gh-42/t2`). Find the repo and checkout as the `issue` skill's step 1 does.
 
 From the checkout's main worktree, `git fetch origin`, then run `unconscious spec-to-tasks <n> --runner session --repo <repo>` (`bin/unconscious` in the repo this skill belongs to: `readlink -f` this skill's directory, then up two). It refuses unless the issue is `ud:build` and its spec is approved and passes `check-spec`; if it refuses, say why and stop. Each task it prints starts `===== gh-<n>/tK: <title>`, may have a `Start after:` line, and the rest is the task's body.
 
@@ -28,7 +28,7 @@ Then check its `Start after:` parents:
 - Exactly one unmerged, with an open PR: stack. Base is that PR's branch, and the PR you open targets it.
 - An unmerged parent with no PR, or two unmerged parents: refuse, and name the parent to build first.
 
-Then claim it from Alice, when `alice` is on the path. In the checkout, run `alice cards --json` and find the card whose `idempotencyKey` is the task key. If its status is `running` or `review`, Alice has the task: say so and stop. If it's `ready` or `failed`, run `alice triage <card id>` so pickup or a retry can't start it while you build, and say so. If that command refuses, stop and report it. With no card, or no `alice`, go on.
+Then claim it from Topiary, when `topiary` is on the path. In the checkout, run `topiary cards --json` and find the card whose `idempotencyKey` is the task key. If its status is `running` or `review`, Topiary has the task: say so and stop. If it's `ready` or `failed`, run `topiary triage <card id>` so pickup or a retry can't start it while you build, and say so. If that command refuses, stop and report it. With no card, or no `topiary`, go on.
 
 ## 3. Open the worktree
 
@@ -44,7 +44,7 @@ Send one Creator subagent (`creator`) with the task's body, the worktree path, a
 
 Send a Shadow (`shadow`) with the task's criteria (its `## Criteria` section, plus its `## Invariants` line and the Persona path) and the worktree path, and tell it the diff is `git diff <base>...HEAD` there. Give it nothing from the Creator's report. Where the harness can reach another model family, send the Shadow and Trickster on it, as `docs/roles/Roles.md` says.
 
-- `unmet`: send the Creator again with those criteria and the Shadow's evidence, then the Shadow again. Two rounds at most; after that, stop and report what's still unmet.
+- `unmet`: send the Creator again with those criteria and the Shadow's evidence, then the Shadow again. Keep going while the rounds converge: each round leaves fewer or smaller findings, and the new ones are fallout from the last fix rather than fresh problems. A big change can take several rounds. Stop when a round doesn't converge: a criterion comes back unmet for the same reason after a fix, the findings don't shrink, the Creator and Shadow read a criterion differently, or the plan's design doesn't fit. That needs a clarification only the Self can give. Don't push; step 8 asks for it.
 - `needs-run` and ordering questions: send a Trickster (`trickster`) with those criteria and questions, the Shadow's instructions for each, the worktree path and the Persona path. A `fail` goes back to the Creator like an `unmet`; a `blocked` goes in the report.
 - Proposed invariants: the Creator adds them to the Persona, as its role says.
 
@@ -64,7 +64,7 @@ On a task that has an open PR: reuse its worktree and branch, read its review th
 
 ## 8. Report
 
-The task and PR link, its base, each criterion's verdict, anything blocked or unmet, and the next task this issue has (or that it was the last). Then stop. The Self runs `/build <n>` again for the next one.
+The task and PR link, its base, each criterion's verdict, anything blocked or unmet, and the next task this issue has (or that it was the last). When you stopped because the rounds didn't converge, there's no PR yet: say that you stopped because clarifications are needed, and for each unmet criterion ask the question the Self must answer, with the readings or options and your pick. Then stop. The Self runs `/build <n>` again for the next one.
 
 If the task fixed stored data that broke a rule the code assumed (it needed a backfill, merged two definitions of one rule, routed a write through a normalizer, fixed a collation fold, a stale reader or twins), run the `data-hygiene` skill in sweep mode for that rule before you report, and put its report path in yours. It's read-only and files nothing.
 

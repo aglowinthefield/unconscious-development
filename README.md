@@ -4,7 +4,7 @@ Unconscious Development (UD) takes a GitHub issue from an approved spec to a rev
 
 ## How a change moves through it
 
-1. You open an issue, then write its spec and plan with the Ruler on a `spec/<issue>` branch. The Ruler marks each question it can't decide, and the spec can't merge until you answer them all.
+1. You open an issue, then write its spec and plan with the Ruler on a `spec/<issue>` branch. Each open question in the spec becomes a PR comment thread, and your reply is written into the spec. The spec can't merge until you answer them all.
 2. Merging the spec PR approves it. CI splits the plan into tasks named `gh-<issue>/t1`, `gh-<issue>/t2`, and so on.
 3. For each task, a Creator makes the change in its own worktree. A Shadow checks the diff against the spec's acceptance criteria, and a Trickster runs the criteria that reading the code can't settle.
 4. You review and merge each task PR. When the last one merges, CI marks the spec built and closes the issue.
@@ -40,28 +40,26 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 | `init` | Sets a repo up: `docs/specs/`, a draft Persona, and the CI workflows. Never overwrites a file. |
 | `enable`, `disable` | Install or remove the cast in pi and Claude Code. |
 | `doctor` | Shows what's installed and which background jobs are on. |
-| `schedule on\|mirror\|off` | Runs the background jobs with launchd (macOS) or systemd (Linux). |
+| `schedule tasks\|off` | On the Linux host that runs Topiary, runs `sync-tasks` as a systemd timer, or removes it. |
+| `next` | Prints what's waiting on you, stuck, in flight and ready for the current repo. |
 | `check-spec` | Checks the specs and plans in `docs/specs/`. With `--pr N`, explains a failure in a PR comment. |
-| `spec-to-tasks N` | Turns issue N's plan into tasks, in Alice if installed, otherwise printed. |
+| `spec-to-tasks N` | Turns issue N's plan into tasks, in Topiary if installed, otherwise printed. |
 | `on-merge` | After a spec merges, marks its issue `ud:build` and creates its tasks. CI runs it. |
+| `questions` | Posts each open question on a spec PR as a review comment, and writes your reply into the spec. Run it by hand; nothing schedules it. |
+| `sync-tasks` | On the host that runs Topiary, makes a card for every `ud:build` issue's tasks. `schedule tasks` runs it. |
 | `task-merged` | After the last task PR of an issue merges, marks the spec built and closes the issue. CI runs it. |
 | `review N` | The Shadow reviews PR N against its criteria. |
-| `propose` | Parked. The Magician writes the Proposed next section of each Now page. |
-| `status-page` | Parked. Rebuilds the `🌀 Now/` pages from GitHub. |
-
-## Parked
-
-The Magician (`propose`), `status-page`, the vault mirror, and the `schedule` timers stay in the code, but they're off until the vault's role is decided. Leave `schedule` off. [Who owns what](docs/Who%20owns%20what.md) lists what else is parked.
+| `propose PROJECT\|all` | The Magician writes the Proposed next section of a project's Now page: which issues to spec next. It prints each stage the agent reaches. You run it by hand. |
 
 ## Skills
 
 `enable` installs these. In pi, `/issue` and `/build` are also slash commands.
 
-- `issue`: starts the spec flow from an issue id, as in `/issue 6686`. It opens the `spec/<issue>` worktree and makes the session that domain's Ruler.
+- `issue`: starts the spec flow from an issue id, as in `/issue 42`. It opens the `spec/<issue>` worktree and makes the session that domain's Ruler.
 - `spec`: writes the acceptance criteria, as issue criteria for a small change or as a spec and plan.
-- `build`: builds an approved spec's next task in this session, as in `/build 6983`. It sends a Creator, a Shadow, and a Trickster, then opens the task's PR. Use it instead of Alice cards.
+- `build`: builds an approved spec's next task in this session, as in `/build 42`. It sends a Creator, a Shadow, and a Trickster, then opens the task's PR. Use it instead of Topiary cards.
 - `persona`: drafts a domain's Persona from the code, and promotes the invariants that reviews propose.
-- `propose`: the Magician. Writes the Proposed next section of a Now page. Parked.
+- `propose`: the Magician. Proposes which issues to spec next, in the Proposed next section of a Now page.
 
 ## CI workflows
 
@@ -79,10 +77,9 @@ The comments UD posts come from `templates/comments/`. To change one, copy it to
 | Card | Archetype | Role |
 | --- | --- | --- |
 | <img src="assets/tarot/RWS_Tarot_21_World.jpg" width="80" alt="The World"> | Self | You. Approves specs and merges. |
-| <img src="assets/tarot/RWS_Tarot_01_Magician.jpg" width="80" alt="The Magician"> | Magician | Parked. `chief`. Reads every `PROJECT.md` and `🌀 Now/` page, proposes which issues to spec next. |
+| <img src="assets/tarot/RWS_Tarot_01_Magician.jpg" width="80" alt="The Magician"> | Magician | The `propose` skill. Reads a project's issues, Personas and specs, and proposes which issues to spec next. Runs only when you ask. |
 | <img src="assets/tarot/RWS_Tarot_04_Emperor.jpg" width="80" alt="The Emperor"> | Ruler | `lead`. Holds one domain's Persona, dispatches, writes specs, makes small changes. |
 | <img src="assets/tarot/RWS_Tarot_00_Fool.jpg" width="80" alt="The Fool"> | Explorer | `explorer`. Reads anything, returns paths and lines, answers questions. |
-| <img src="assets/tarot/RWS_Tarot_09_Hermit.jpg" width="80" alt="The Hermit"> | Sage | `sage`. Proposes steps and order, with a reason. |
 | <img src="assets/tarot/RWS_Tarot_03_Empress.jpg" width="80" alt="The Empress"> | Creator | `creator`. Changes files, runs tests, reports. |
 | <img src="assets/tarot/RWS_Tarot_18_Moon.jpg" width="80" alt="The Moon"> | Shadow | `shadow`. Sees what the Creator did not want seen; returns per-criterion verdicts with evidence. |
 | <img src="assets/tarot/RWS_Tarot_Swords_07.jpg" width="80" alt="Seven of Swords"> | Trickster | `trickster`. Runs the criteria the Shadow marked `needs-run` and tries to make them fail. |
@@ -95,9 +92,7 @@ Card images: Rider-Waite deck, 1909, public domain, via Wikimedia Commons.
 - [Quickstart](docs/Quickstart.md): one change from issue to merged PR.
 - [Glossary](docs/Glossary.md): what each name means.
 - [Development flow](docs/Development%20flow.md): the full loop as a diagram.
-- [Who owns what](docs/Who%20owns%20what.md): how UD, Alice, and Impression split the work, and where state lives.
 - [Unconscious Development](docs/Unconscious%20Development.md): the design doc. Decisions leave it as they get their own file under `docs/`.
-- `docs/archive/`: the interview and drafts the design grew from. Reference only.
 
 ## Working on UD
 
