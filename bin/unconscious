@@ -122,7 +122,7 @@ disable_claude() {
   done
 }
 
-status() { node --disable-warning=ExperimentalWarning "$ud_root/src/cli.ts" status; }
+doctor() { node --disable-warning=ExperimentalWarning "$ud_root/src/cli.ts" doctor; }
 
 # Run the Shadow on a PR that already exists, as a first try of UD with no setup: criteria from the
 # PR or its linked issues, or, when nobody wrote any, the ones the PR claims, marked as derived.
@@ -230,7 +230,7 @@ schedule() {
         launchctl bootout "gui/$(id -u)" "$p" 2>/dev/null || true; rm -f "$p"
       done
       echo "schedule off" ;;
-    "") status ;;
+    "") doctor ;;
     *) echo "usage: unconscious schedule tasks|off" >&2; exit 2 ;;
   esac
 }
@@ -257,10 +257,10 @@ installed_harnesses() {
 case "$1" in
   enable)
     for h in ${harness:-$(installed_harnesses)}; do if [ "$h" = claude ]; then enable_claude; else enable; fi; done
-    status ;;
+    doctor ;;
   disable)
     for h in ${harness:-pi claude}; do if [ "$h" = claude ]; then disable_claude; else disable; fi; done
-    status ;;
+    doctor ;;
   schedule) schedule "${2:-}" ;;
   review) shift; review "$@" ;;
   *) cli "$@" ;; # src/cli.ts runs its commands, and says "did you mean" for unknown ones

@@ -39,7 +39,7 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 | --- | --- |
 | `init` | Sets a repo up: `docs/specs/`, a draft Persona, and the CI workflows. Never overwrites a file. |
 | `enable`, `disable` | Install or remove the cast in pi and Claude Code. |
-| `status` | Shows what's installed and which background jobs are on. |
+| `doctor` | Shows what's installed and which background jobs are on. |
 | `schedule tasks\|off` | On the Linux host that runs Topiary, runs `sync-tasks` as a systemd timer, or removes it. |
 | `next` | Prints what's waiting on you, stuck, in flight and ready for the current repo. |
 | `check-spec` | Checks the specs and plans in `docs/specs/`. With `--pr N`, explains a failure in a PR comment. |

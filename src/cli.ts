@@ -30,7 +30,7 @@ import { domainProblem, init } from "./init.ts";
 import { ask, Cancelled, doneAsking } from "./prompt.ts";
 import { c, no, yes } from "./style.ts";
 import { handedOutChanges, refersTo, taskIdsIn, taskMerged } from "./task-merged.ts";
-import { help } from "./help.ts";
+import { commandFor, help } from "./help.ts";
 import { projectNames, propose } from "./propose.ts";
 import { formatStatus, setupStatus } from "./setup-status.ts";
 
@@ -247,8 +247,10 @@ function specsAtMain(checkout: string): string {
 }
 
 async function main(argv: string[]): Promise<number> {
-  const [command, ...rest] = argv;
-  if (!command || command === "help" || command === "-h" || command === "--help") return help(rest);
+  const [given, ...rest] = argv;
+  if (!given || given === "help" || given === "-h" || given === "--help") return help(rest);
+  const command = commandFor(given)?.name ?? given;
+  if (command !== given) console.error(`unconscious ${given} is now unconscious ${command}; run that instead.`);
   const { values, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
@@ -278,7 +280,7 @@ async function main(argv: string[]): Promise<number> {
   const root = resolve(values.root ?? process.cwd());
   const tracker = () => githubTracker(values.repo ?? repoFromRemote(root));
 
-  if (command === "status") {
+  if (command === "doctor") {
     console.log(formatStatus(setupStatus(resolve(import.meta.dirname, ".."))));
     return 0;
   }

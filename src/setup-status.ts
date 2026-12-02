@@ -1,4 +1,4 @@
-// `unconscious status`: what `enable` installed for each harness, and which `schedule` jobs are on.
+// `unconscious doctor`: what `enable` installed for each harness, and which `schedule` jobs are on.
 // The paths and env overrides match bin/unconscious, which writes them.
 
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
