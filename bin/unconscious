@@ -168,7 +168,7 @@ systemd_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 # sync-tasks every 5 minutes, on the host that runs Topiary. A failed run shows in systemctl and the
 # journal, and the next run retries, since every card is keyed. `questions` isn't scheduled: every
-# 2 minutes it used up the GitHub API limit, so it runs by hand.
+# 2 minutes it used up the GitHub API limit, so the project workflow runs it on PR events instead.
 schedule_tasks() {
   local dir="$1" name=sync-tasks every=300
   [ "$(uname)" = Linux ] || { echo "schedule tasks is for the Linux host that runs Topiary" >&2; exit 2; }
