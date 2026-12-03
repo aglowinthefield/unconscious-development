@@ -45,7 +45,7 @@ Run them from your project's repo. `bin/unconscious help` lists every command, a
 | `check-spec` | Checks the specs and plans in `docs/specs/`. With `--pr N`, explains a failure in a PR comment. |
 | `spec-to-tasks N` | Turns issue N's plan into tasks, in Topiary if installed, otherwise printed. |
 | `on-merge` | After a spec merges, marks its issue `ud:build` and creates its tasks. CI runs it. |
-| `questions` | Posts each open question on a spec PR as a review comment, and writes your reply into the spec. Run it by hand; nothing schedules it. |
+| `questions` | Posts each open question on a spec PR as a review comment, and writes your reply into the spec. The project workflow runs it when a spec PR opens or changes and when someone replies in a question thread; plain-words replies need the `ANTHROPIC_API_KEY` secret. |
 | `sync-tasks` | On the host that runs Topiary, makes a card for every `ud:build` issue's tasks. `schedule tasks` runs it. |
 | `task-merged` | After the last task PR of an issue merges, marks the spec built and closes the issue. CI runs it. |
 | `review N` | The Shadow reviews PR N against its criteria. |
