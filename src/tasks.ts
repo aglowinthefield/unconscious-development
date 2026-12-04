@@ -51,6 +51,11 @@ export function tasksFromPlan(root: string, planPath: string, issue: Issue): { t
       "",
       criteriaList(t.criteria.map((id) => byId.get(id)!).filter(Boolean)),
       "",
+      // The review reads the card, not the spec: a Non-goal here is out of scope, not a finding.
+      "## Non-goals",
+      "",
+      spec.nonGoals || "none",
+      "",
       "## Setup note",
       "",
       spec.setupNote || "none",
