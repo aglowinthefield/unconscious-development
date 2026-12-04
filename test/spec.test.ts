@@ -92,6 +92,20 @@ test("criteria coverage skips after-deploy ones, and tasks can't claim them", ()
   );
 });
 
+test("a task owns whole criteria, and at most twelve of them", () => {
+  const shared = PLAN.replace("Criteria: AC1.", "Criteria: AC1, AC2.");
+  assert.deepEqual(messages(base({ "docs/specs/orders/bulk-archive.plan.md": shared })), [
+    "AC2 is named by t1 and t2; give each task whole criteria, splitting AC2 into one per task",
+  ]);
+  const many = Array.from({ length: 13 }, (_, i) => `- AC${i + 10}: Claim ${i}.`).join("\n");
+  const ids = Array.from({ length: 13 }, (_, i) => `AC${i + 10}`).join(", ");
+  const root = base({
+    "docs/specs/orders/bulk-archive.md": SPEC.replace("- AC3 (after deploy)", `${many}\n- AC3 (after deploy)`),
+    "docs/specs/orders/bulk-archive.plan.md": PLAN.replace("Criteria: AC2", `Criteria: AC2, ${ids}`),
+  });
+  assert.deepEqual(messages(root), ["t1 names 14 criteria; split it so each task names 12 or fewer"]);
+});
+
 test("unknown dependencies and cycles fail", () => {
   const cyc = PLAN.replace("Criteria: AC2", "Criteria: AC2. after: t2");
   assert.deepEqual(messages(base({ "docs/specs/orders/bulk-archive.plan.md": cyc })), [
@@ -186,6 +200,7 @@ test("spec-to-tasks builds one keyed task per plan task", () => {
   assert.match(tasks[0].body, /Persona: `docs\/personas\/orders.md`/);
   assert.match(tasks[0].body, /- AC2: More than 500 ids/);
   assert.doesNotMatch(tasks[0].body, /AC1:/);
+  assert.match(tasks[0].body, /## Non-goals\n\n- Undo\./);
   assert.match(tasks[0].body, /orders\/I2: exception: the bulk path/);
   assert.match(tasks[0].body, /Refs #412`, never `Closes`/);
 });
