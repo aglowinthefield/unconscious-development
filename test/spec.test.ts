@@ -6,6 +6,7 @@ import {
   errorsIn,
   findPlanForIssue,
   parseTasks,
+  scopeTaskShape,
   specFiles,
   taskOrder,
 } from "../src/spec.ts";
@@ -104,6 +105,22 @@ test("a task owns whole criteria, and at most twelve of them", () => {
     "docs/specs/orders/bulk-archive.plan.md": PLAN.replace("Criteria: AC2", `Criteria: AC2, ${ids}`),
   });
   assert.deepEqual(messages(root), ["t1 names 14 criteria; split it so each task names 12 or fewer"]);
+});
+
+test("task-shape problems count for the plans a change touches, and warn on a whole-repo check", () => {
+  const root = base({
+    "docs/specs/orders/bulk-archive.plan.md": PLAN.replace("Criteria: AC1.", "Criteria: AC1, AC2."),
+  });
+  const all = checkFiles(root, specFiles(root));
+  const plan = "docs/specs/orders/bulk-archive.plan.md";
+  assert.equal(errorsIn(scopeTaskShape(all, [plan])).length, 1, "the plan itself");
+  assert.equal(errorsIn(scopeTaskShape(all, ["docs/specs/orders/bulk-archive.md"])).length, 1, "its spec");
+  assert.deepEqual(scopeTaskShape(all, ["docs/specs/other/x.md"]), [], "an unrelated change");
+  assert.deepEqual(
+    scopeTaskShape(all, null).map((p) => p.warning),
+    [true],
+    "a whole-repo check",
+  );
 });
 
 test("unknown dependencies and cycles fail", () => {

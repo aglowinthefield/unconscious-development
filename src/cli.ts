@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { parseArgs } from "node:util";
 import {
@@ -12,6 +12,7 @@ import {
   planPathFor,
   readPlan,
   readSpec,
+  scopeTaskShape,
   specFiles,
   specPathFor,
   type Problem,
@@ -395,7 +396,10 @@ async function main(argv: string[]): Promise<number> {
     const files = positionals.length
       ? positionals.map((f) => resolve(f)).filter((f) => f.endsWith(".md"))
       : specFiles(root);
-    const problems = checkFiles(root, files);
+    // A PR is held to the task-shape rules for the plans it touches, a named file always.
+    const cr = values.pr ? tracker().getChangeRequest(values.pr) : undefined;
+    const touched = positionals.length ? files.map((f) => relative(root, f)) : (cr?.files ?? null);
+    const problems = scopeTaskShape(checkFiles(root, files), touched);
     const failed = errorsIn(problems).length;
     report(problems);
     if (!failed) console.log(`check-spec: ${files.length} file${files.length === 1 ? "" : "s"} ok`);
@@ -403,10 +407,7 @@ async function main(argv: string[]): Promise<number> {
       // The comment only explains the result; failing to post it (a fork's read-only token) doesn't
       // change it.
       try {
-        const t = tracker();
-        console.log(
-          postCheckResult(t, t.getChangeRequest(values.pr), problems, { dryRun: Boolean(values["dry-run"]) }),
-        );
+        console.log(postCheckResult(tracker(), cr!, problems, { dryRun: Boolean(values["dry-run"]) }));
       } catch (e: any) {
         const msg = `check comment not posted: ${String(e.stderr || e.message).split("\n")[0]}`;
         console.log(process.env.GITHUB_ACTIONS ? `::warning::${msg}` : msg);
