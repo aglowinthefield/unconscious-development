@@ -34,9 +34,21 @@ export interface Problem {
   line?: number;
   message: string;
   warning?: boolean;
+  // A rule about how a plan splits its tasks. It judges a plan being written, so it counts only
+  // for plans a change touches; see `scopeTaskShape`.
+  taskShape?: boolean;
 }
 
 export const errorsIn = (problems: Problem[]) => problems.filter((p) => !p.warning);
+
+// Task-shape problems for the plans a change touches, as repo-relative paths: a plan counts when
+// it or its spec is touched. Plans already split before the rule existed keep their tasks and are
+// held to it when next edited. With no list, as in a check of the whole repo, they are warnings.
+export function scopeTaskShape(problems: Problem[], touched: string[] | null): Problem[] {
+  if (!touched) return problems.map((p) => (p.taskShape ? { ...p, warning: true } : p));
+  const set = new Set(touched);
+  return problems.filter((p) => !p.taskShape || set.has(p.file) || set.has(specPathFor(p.file)));
+}
 
 export interface Spec {
   path: string;
@@ -302,6 +314,7 @@ export function checkPlanFile(root: string, path: string): Problem[] {
       problems.push({
         file,
         message: `${t.id} names ${t.criteria.length} criteria; split it so each task names ${MAX_TASK_CRITERIA} or fewer`,
+        taskShape: true,
       });
     for (const c of t.criteria) {
       if (!criteria.has(c)) problems.push({ file, message: `${t.id} names ${c}, which the spec doesn't have` });
@@ -328,6 +341,7 @@ export function checkPlanFile(root: string, path: string): Problem[] {
         problems.push({
           file,
           message: `${c} is named by ${first} and ${t.id}; give each task whole criteria, splitting ${c} into one per task`,
+          taskShape: true,
         });
       else owner.set(c, t.id);
     }
