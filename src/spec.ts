@@ -12,6 +12,9 @@ export const SPEC_SECTIONS = [
 ];
 export const PLAN_SECTIONS = ["Approach", "Data model and contracts", "Invariants", "Tasks"];
 export const SPEC_STATUSES = ["draft", "approved", "built"];
+// A task naming more than this many criteria is refused: five of the first six such tasks ran out
+// of review rounds, each round finding new gaps across the criteria.
+export const MAX_TASK_CRITERIA = 12;
 
 export interface Criterion {
   id: string;
@@ -31,9 +34,21 @@ export interface Problem {
   line?: number;
   message: string;
   warning?: boolean;
+  // A rule about how a plan splits its tasks. It judges a plan being written, so it counts only
+  // for plans a change touches; see `scopeTaskShape`.
+  taskShape?: boolean;
 }
 
 export const errorsIn = (problems: Problem[]) => problems.filter((p) => !p.warning);
+
+// Task-shape problems for the plans a change touches, as repo-relative paths: a plan counts when
+// it or its spec is touched. Plans already split before the rule existed keep their tasks and are
+// held to it when next edited. With no list, as in a check of the whole repo, they are warnings.
+export function scopeTaskShape(problems: Problem[], touched: string[] | null): Problem[] {
+  if (!touched) return problems.map((p) => (p.taskShape ? { ...p, warning: true } : p));
+  const set = new Set(touched);
+  return problems.filter((p) => !p.taskShape || set.has(p.file) || set.has(specPathFor(p.file)));
+}
 
 export interface Spec {
   path: string;
@@ -41,6 +56,7 @@ export interface Spec {
   status: string;
   issues: string[];
   criteria: Criterion[];
+  nonGoals: string;
   setupNote: string;
   doc: Doc;
 }
@@ -109,6 +125,7 @@ export function readSpec(path: string, text = readFileSync(path, "utf8")): Spec 
     status: str(fm.status),
     issues: arr(fm.issues),
     criteria: parseCriteria(section(doc, "Acceptance criteria")?.body ?? ""),
+    nonGoals: (section(doc, "Non-goals")?.body ?? "").trim(),
     setupNote: (section(doc, "Setup note")?.body ?? "").trim(),
     doc,
   };
@@ -293,6 +310,12 @@ export function checkPlanFile(root: string, path: string): Problem[] {
   const criteria = new Map(spec.criteria.map((c) => [c.id, c]));
   for (const t of tasks) {
     if (!t.criteria.length) problems.push({ file, message: `${t.id} names no criteria` });
+    if (t.criteria.length > MAX_TASK_CRITERIA)
+      problems.push({
+        file,
+        message: `${t.id} names ${t.criteria.length} criteria; split it so each task names ${MAX_TASK_CRITERIA} or fewer`,
+        taskShape: true,
+      });
     for (const c of t.criteria) {
       if (!criteria.has(c)) problems.push({ file, message: `${t.id} names ${c}, which the spec doesn't have` });
       else if (criteria.get(c)!.afterDeploy)
@@ -307,6 +330,21 @@ export function checkPlanFile(root: string, path: string): Problem[] {
             : `${t.id} is after "${a}", which isn't a task id in this plan; \`after:\` names task ids only, so say a wait on other work in the task's text`,
         });
   }
+  // A task makes each criterion it names true in full when it merges, so its review can settle
+  // it. One named by two tasks is half-built after the first, and that review sends it back: nine
+  // of the first ten tasks sharing a criterion ran out of review rounds, against half the rest.
+  const owner = new Map<string, string>();
+  for (const t of tasks)
+    for (const c of new Set(t.criteria)) {
+      const first = owner.get(c);
+      if (first)
+        problems.push({
+          file,
+          message: `${c} is named by ${first} and ${t.id}; give each task whole criteria, splitting ${c} into one per task`,
+          taskShape: true,
+        });
+      else owner.set(c, t.id);
+    }
   const covered = new Set(tasks.flatMap((t) => t.criteria));
   for (const c of spec.criteria)
     if (!c.afterDeploy && !covered.has(c.id)) problems.push({ file, message: `${c.id} isn't covered by any task` });

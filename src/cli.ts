@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { homedir } from "node:os";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { homedir, tmpdir } from "node:os";
 import { parseArgs } from "node:util";
 import {
   checkFiles,
@@ -12,25 +12,27 @@ import {
   planPathFor,
   readPlan,
   readSpec,
+  scopeTaskShape,
   specFiles,
   specPathFor,
   type Problem,
 } from "./spec.ts";
 import { taskFromIssue, tasksFromPlan } from "./tasks.ts";
 import { githubTracker, LABELS, repoFromRemote } from "./tracker/github.ts";
-import { STATES, stateOf, type Issue, type Tracker } from "./tracker/tracker.ts";
-import { aliceRunner, aliceTaskLines } from "./runner/alice.ts";
+import { STATES, stateOf, type Change, type Issue, type Tracker } from "./tracker/tracker.ts";
+import { topiaryBoards, topiaryCardIds, topiaryRunner, topiaryTaskLines } from "./runner/topiary.ts";
 import { sessionRunner } from "./runner/session.ts";
 import type { Runner, TaskInput } from "./runner/runner.ts";
-import { gather, isTransient, mainLine, nowDir, projectPages, renderOwned, statusPage } from "./status.ts";
-import { dueProjects } from "./propose-due.ts";
-import { syncVault } from "./vault-mirror.ts";
+import { gather, mainLine, nowDir, projectPages, renderOwned } from "./status.ts";
+import { piInterpreter } from "./interpret.ts";
+import { pollChangeRequest, pollQuestions, type PollOptions } from "./questions.ts";
 import { postCheckResult } from "./check-comment.ts";
 import { domainProblem, init } from "./init.ts";
 import { ask, Cancelled, doneAsking } from "./prompt.ts";
 import { c, no, yes } from "./style.ts";
-import { taskMerged } from "./task-merged.ts";
-import { help } from "./help.ts";
+import { handedOutChanges, refersTo, taskIdsIn, taskMerged } from "./task-merged.ts";
+import { commandFor, help } from "./help.ts";
+import { projectNames, propose } from "./propose.ts";
 import { formatStatus, setupStatus } from "./setup-status.ts";
 
 class Refusal extends Error {}
@@ -55,26 +57,32 @@ const onPath = (cmd: string) => {
   }
 };
 
-// The Alice CLI: ALICE_CLI, else `alice` on the path, else the pre-rename `bakery-cli`.
-// BAKERY_CLI is read too until the rename's one-release grace ends.
-function aliceCli(): string | undefined {
-  const set = process.env.ALICE_CLI || process.env.BAKERY_CLI;
+// The Topiary CLI: TOPIARY_CLI, else `topiary` on the path.
+function topiaryCli(): string | undefined {
+  const set = process.env.TOPIARY_CLI;
   if (set) return set;
-  if (onPath("alice")) return "alice";
-  if (onPath("bakery-cli")) return "bakery-cli";
+  if (onPath("topiary")) return "topiary";
   return undefined;
 }
 
 function pickRunner(name: string | undefined, root: string, board?: string): Runner {
-  const cli = aliceCli();
-  // "bakery" is the runner's old name, kept as an alias for one release.
-  const chosen = name === "bakery" ? "alice" : (name ?? (cli ? "alice" : "session"));
-  if (chosen === "alice") return aliceRunner({ cwd: root, board, cli: cli ?? "alice" });
+  const cli = topiaryCli();
+  const chosen = name ?? (cli ? "topiary" : "session");
+  if (chosen === "topiary") return topiaryRunner({ cwd: root, board, cli: cli ?? "topiary" });
   if (chosen === "session") return sessionRunner();
-  throw new Refusal(`unknown runner "${chosen}"; use alice or session`);
+  throw new Refusal(`unknown runner "${chosen}"; use topiary or session`);
 }
 
-function specToTasks(root: string, tracker: Tracker, issue: Issue, runner: Runner, dryRun: boolean): TaskInput[] {
+// `started` says the plan's tasks already have cards or PRs. The task-shape rules judge a plan
+// being split, so a plan split before they existed keeps its tasks and gets them as warnings.
+function specToTasks(
+  root: string,
+  tracker: Tracker,
+  issue: Issue,
+  runner: Runner,
+  dryRun: boolean,
+  started = false,
+): TaskInput[] {
   const problems: string[] = [];
   const state = stateOf(issue);
   if (!issue.open) problems.push(`#${issue.number} is closed`);
@@ -90,7 +98,8 @@ function specToTasks(root: string, tracker: Tracker, issue: Issue, runner: Runne
     const spec = readSpec(specPathFor(plan));
     if (spec.status !== "approved")
       problems.push(`${spec.path.slice(root.length + 1)} is ${spec.status}, not approved`);
-    const found = checkFiles(root, [specPathFor(plan), plan]);
+    const checked = checkFiles(root, [specPathFor(plan), plan]);
+    const found = started ? scopeTaskShape(checked, null) : checked;
     report(found);
     if (errorsIn(found).length) problems.push("the spec or plan fails check-spec");
     const built = tasksFromPlan(root, plan, issue);
@@ -114,39 +123,49 @@ function specToTasks(root: string, tracker: Tracker, issue: Issue, runner: Runne
   }
   const ids = new Map<string, string>();
   for (const t of tasks) {
-    const id = runner.createTask(t, ids);
-    ids.set(t.key, id);
-    if (runner.name !== "session") console.log(`${t.key}\t${runner.name} ${id}\t${t.title}`);
+    ids.set(t.key, runner.createTask(t, ids));
   }
   return tasks;
 }
 
+// How many merges back on-merge looks for an approved spec whose issue was never flipped.
+const LOOKBACK_MERGES = 50;
+
 // After a merge to main: every approved spec the merge touched flips its plan's issue to
-// ready-for-agent and gets its tasks.
+// ready-for-agent and gets its tasks. A run can miss its range: a workflow concurrency group keeps
+// one waiting run and cancels the one before it, so a merge-queue batch of three loses the middle
+// push. So each run also takes approved specs from the last LOOKBACK_MERGES merges whose issue
+// has no state yet; an issue that has one was flipped by an earlier run and is left alone.
 export function onMerge(root: string, tracker: Tracker, runner: Runner, base: string, head: string) {
-  const changed = execFileSync("git", ["diff", "--name-only", `${base}..${head}`, "--", "docs/specs"], {
-    cwd: root,
-    encoding: "utf8",
-  })
-    .split("\n")
-    .filter((f) => f.endsWith(".md"));
-  const specs = [...new Set(changed.map((f) => (isPlan(f) ? specPathFor(f) : f)))]
-    .map((f) => join(root, f))
-    .filter((p) => existsSync(p) && readSpec(p).status === "approved");
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8" })
+      .split("\n")
+      .filter((f) => f.endsWith(".md"));
+  const approved = (files: string[]) =>
+    [...new Set(files.map((f) => (isPlan(f) ? specPathFor(f) : f)))]
+      .map((f) => join(root, f))
+      .filter((p) => existsSync(p) && readSpec(p).status === "approved");
+  const inRange = approved(git("diff", "--name-only", `${base}..${head}`, "--", "docs/specs"));
+  const recent = approved(
+    git("log", "--first-parent", `-n${LOOKBACK_MERGES}`, "--name-only", "--format=", head, "--", "docs/specs"),
+  ).filter((p) => !inRange.includes(p));
+  const specs = [...inRange, ...recent];
   if (!specs.length) return console.log("no approved spec changed; nothing to flip");
   for (const specPath of specs) {
+    const earlier = recent.includes(specPath);
     const planPath = planPathFor(specPath);
     if (!existsSync(planPath)) {
-      console.error(`${specPath}: approved with no plan; skipped`);
+      if (!earlier) console.error(`${specPath}: approved with no plan; skipped`);
       continue;
     }
     const issueRef = errorsIn(checkFiles(root, [planPath])).length ? null : readPlan(planPath).issue;
     if (!issueRef) {
-      console.error(`${planPath}: fails check-spec; skipped`);
+      if (!earlier) console.error(`${planPath}: fails check-spec; skipped`);
       continue;
     }
     const issue = tracker.getIssue(issueRef);
     const rel = specPath.slice(root.length + 1);
+    if (earlier && (!issue.open || ![null, "needs-spec"].includes(stateOf(issue)))) continue;
     if (!issue.open || stateOf(issue) === "verifying") {
       console.log(`#${issue.number} is already ${issue.open ? LABELS.verifying : "closed"}; not flipping`);
       continue;
@@ -164,9 +183,87 @@ export function onMerge(root: string, tracker: Tracker, runner: Runner, base: st
   }
 }
 
+// The Topiary host's half of on-merge. CI runners can't reach Topiary, so on-merge there flips the
+// issue to ud:build and prints its tasks; this turns every open ud:build issue's tasks into cards.
+// `cards` holds the board's keyed cards. A task that has one keeps it, and Topiary orders the cards
+// it waits on. A task with no card that a PR already names (built in a session or by hand) gets none. A task waiting on one with an open PR and no card waits for
+// a later run, after that PR merges. So a rerun creates only what's missing, and an issue gets one
+// comment per run that created any. Returns the failures.
+export function syncProject(
+  root: string,
+  tracker: Tracker,
+  runner: Runner,
+  cards: Map<string, string>,
+  dryRun = false,
+): number {
+  const BUILT = "(built)";
+  const IN_FLIGHT = "(in flight)";
+  let failed = 0;
+  for (const issue of tracker.openIssues("ready-for-agent")) {
+    const created: string[] = [];
+    try {
+      const prs = (changes: Change[]) => changes.filter((c) => refersTo(`${c.title}\n${c.body}`, issue));
+      const named = (changes: Change[]) =>
+        new Set(changes.flatMap((c) => taskIdsIn(`${c.title}\n${c.body}`, issue.number)));
+      const open = prs(tracker.openChangesFor(issue));
+      const merged = prs(tracker.mergedChangesFor(issue));
+      // A trivial issue's one task is any PR that refers to it, as task-merged counts it.
+      if (!findPlanForIssue(root, issue) && (open.length || merged.length)) continue;
+      const [built, inFlight] = [named(merged), named(open)];
+      const started =
+        built.size > 0 || inFlight.size > 0 || [...cards.keys()].some((k) => k.startsWith(`gh-${issue.number}/`));
+      const once: Runner = {
+        name: runner.name,
+        createTask(task, ids) {
+          const have = cards.get(task.key);
+          if (have) return have;
+          const id = task.key.slice(task.key.indexOf("/") + 1);
+          if (built.has(id)) return BUILT;
+          if (inFlight.has(id) || task.after.some((k) => ids.get(k) === IN_FLIGHT)) return IN_FLIGHT;
+          const card = runner.createTask({ ...task, after: task.after.filter((k) => ids.get(k) !== BUILT) }, ids);
+          cards.set(task.key, card);
+          created.push(`\`${task.key}\` (card ${card.slice(0, 8)})`);
+          return card;
+        },
+      };
+      specToTasks(root, tracker, issue, once, false, started);
+    } catch (e: any) {
+      console.error(`#${issue.number}: ${String(e.stderr || e.message).split("\n")[0]}`);
+      failed++;
+    }
+    if (!created.length || dryRun) continue;
+    try {
+      tracker.comment(issue, `Topiary cards created: ${created.join(", ")}.`);
+    } catch (e: any) {
+      console.error(`#${issue.number}: comment not posted: ${String(e.stderr || e.message).split("\n")[0]}`);
+    }
+  }
+  return failed;
+}
+
+// The checkout's docs/specs and docs/personas at origin/main, in a temporary folder the caller
+// removes, so a stale or dirty working tree never decides which tasks exist. Empty when main has
+// neither, which still serves a trivial-tier issue.
+function specsAtMain(checkout: string): string {
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: checkout, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 << 20 });
+  git("fetch", "-q", "origin", "main");
+  const paths = ["docs/specs", "docs/personas"].filter((p) => git("ls-tree", "origin/main", p).length);
+  const dir = mkdtempSync(join(tmpdir(), "ud-sync-"));
+  try {
+    if (paths.length) execFileSync("tar", ["-x", "-C", dir], { input: git("archive", "origin/main", ...paths) });
+    return dir;
+  } catch (e) {
+    rmSync(dir, { recursive: true, force: true });
+    throw e;
+  }
+}
+
 async function main(argv: string[]): Promise<number> {
-  const [command, ...rest] = argv;
-  if (!command || command === "help" || command === "-h" || command === "--help") return help(rest);
+  const [given, ...rest] = argv;
+  if (!given || given === "help" || given === "-h" || given === "--help") return help(rest);
+  const command = commandFor(given)?.name ?? given;
+  if (command !== given) console.error(`unconscious ${given} is now unconscious ${command}; run that instead.`);
   const { values, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
@@ -177,6 +274,7 @@ async function main(argv: string[]): Promise<number> {
       runner: { type: "string" },
       board: { type: "string" },
       "dry-run": { type: "boolean" },
+      triage: { type: "boolean" },
       base: { type: "string" },
       head: { type: "string" },
       dir: { type: "string" },
@@ -186,6 +284,7 @@ async function main(argv: string[]): Promise<number> {
       branch: { type: "string" },
       yes: { type: "boolean", short: "y" },
       "via-pr": { type: "boolean" },
+      sweep: { type: "boolean" },
       title: { type: "string" },
       "body-tail": { type: "string" },
     },
@@ -194,7 +293,7 @@ async function main(argv: string[]): Promise<number> {
   const root = resolve(values.root ?? process.cwd());
   const tracker = () => githubTracker(values.repo ?? repoFromRemote(root));
 
-  if (command === "status") {
+  if (command === "doctor") {
     console.log(formatStatus(setupStatus(resolve(import.meta.dirname, ".."))));
     return 0;
   }
@@ -278,11 +377,18 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (command === "task-merged") {
-    if (!values.pr && !values.head)
-      throw new Refusal("task-merged needs --pr N, or --head SHA for the PRs a push merged");
+    if (!values.pr && !values.head && !values.sweep)
+      throw new Refusal("task-merged needs --pr N, --head SHA for the PRs a push merged, or --sweep");
     const t = tracker();
-    const changes = values.pr ? [t.getChange(values.pr)] : t.mergedChangesIn(values.base ?? "", values.head!);
-    if (!values.pr) console.log(`PRs merged in this push: ${changes.map((c) => `#${c.number}`).join(", ") || "none"}`);
+    const changes = values.pr
+      ? [t.getChange(values.pr)]
+      : values.sweep
+        ? handedOutChanges(t)
+        : t.mergedChangesIn(values.base ?? "", values.head!);
+    if (!values.pr)
+      console.log(
+        `${values.sweep ? "Task PRs of handed-out issues" : "PRs merged in this push"}: ${changes.map((c) => `#${c.number}`).join(", ") || "none"}`,
+      );
     taskMerged(root, t, changes, {
       branch: values.branch,
       viaPr: Boolean(values["via-pr"]),
@@ -302,7 +408,10 @@ async function main(argv: string[]): Promise<number> {
     const files = positionals.length
       ? positionals.map((f) => resolve(f)).filter((f) => f.endsWith(".md"))
       : specFiles(root);
-    const problems = checkFiles(root, files);
+    // A PR is held to the task-shape rules for the plans it touches, a named file always.
+    const cr = values.pr ? tracker().getChangeRequest(values.pr) : undefined;
+    const touched = positionals.length ? files.map((f) => relative(root, f)) : (cr?.files ?? null);
+    const problems = scopeTaskShape(checkFiles(root, files), touched);
     const failed = errorsIn(problems).length;
     report(problems);
     if (!failed) console.log(`check-spec: ${files.length} file${files.length === 1 ? "" : "s"} ok`);
@@ -310,10 +419,7 @@ async function main(argv: string[]): Promise<number> {
       // The comment only explains the result; failing to post it (a fork's read-only token) doesn't
       // change it.
       try {
-        const t = tracker();
-        console.log(
-          postCheckResult(t, t.getChangeRequest(values.pr), problems, { dryRun: Boolean(values["dry-run"]) }),
-        );
+        console.log(postCheckResult(tracker(), cr!, problems, { dryRun: Boolean(values["dry-run"]) }));
       } catch (e: any) {
         const msg = `check comment not posted: ${String(e.stderr || e.message).split("\n")[0]}`;
         console.log(process.env.GITHUB_ACTIONS ? `::warning::${msg}` : msg);
@@ -329,13 +435,13 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (command === "next") {
-    // The same sections as a Now page, from GitHub and this checkout, plus Alice's task cards.
+    // What's waiting on you, stuck, in flight and ready, from GitHub and this checkout, plus Topiary's task cards.
     const s = gather({ repo: values.repo ?? repoFromRemote(root), path: root });
     const owned = renderOwned(s);
-    const cli = aliceCli();
+    const cli = topiaryCli();
     if (cli)
-      owned["Alice"] = aliceTaskLines({ cwd: root, board: values.board, cli }).join("\n") || "No task cards open.";
-    for (const heading of ["Waiting on you", "Stuck", "In flight", "Ready", "Alice"])
+      owned["Topiary"] = topiaryTaskLines({ cwd: root, board: values.board, cli }).join("\n") || "No task cards open.";
+    for (const heading of ["Waiting on you", "Stuck", "In flight", "Ready", "Topiary"])
       if (owned[heading]) console.log(`## ${heading}\n\n${owned[heading]}\n`);
     console.log(mainLine(s));
     for (const l of s.limits) if (!(cli && l.startsWith("Runner tasks"))) console.log(`- ${l}`);
@@ -346,44 +452,75 @@ async function main(argv: string[]): Promise<number> {
     onMerge(root, tracker(), pickRunner(values.runner, root, values.board), values.base, values.head ?? "HEAD");
     return 0;
   }
-  if (command === "mirror") {
-    const dir = values.dir ? resolve(values.dir) : nowDir();
-    let failed = 0;
-    for (const { name, fm } of projectPages(dir, positionals[0])) {
-      if (typeof fm.vault !== "string" || typeof fm.path !== "string") continue;
-      const checkout = fm.path.replace(/^~(?=\/)/, homedir());
-      if (!existsSync(checkout)) {
-        console.error(`${name}: ${checkout} is missing`);
-        failed++;
-        continue;
-      }
-      try {
-        execFileSync("git", ["fetch", "-q", "origin", "main"], { cwd: checkout, stdio: ["ignore", "pipe", "pipe"] });
-      } catch (e: any) {
-        console.error(`${name}: fetch failed: ${String(e.stderr || e.message).split("\n")[0]}`);
-        failed++;
-        continue;
-      }
-      const problems = syncVault(fm, dirname(dir));
-      for (const p of problems) console.error(`${name}: ${p}`);
-      if (problems.length) failed++;
+  if (command === "questions") {
+    const opts: PollOptions = {
+      self: (process.env.UD_SELF ?? "").split(/[\s,]+/).filter(Boolean),
+      dryRun: Boolean(values["dry-run"]),
+      interpreter: piInterpreter(),
+    };
+    if (values.pr) {
+      const t = tracker();
+      pollChangeRequest(t, t.getChangeRequest(values.pr), opts).forEach((l) => console.log(l));
+      return 0;
     }
-    console.log(`mirror: ${failed ? `${failed} project(s) had problems` : "every vault mirror is at origin/main"}`);
+    let failed = 0;
+    for (const page of projectPages(values.dir ? resolve(values.dir) : nowDir(), positionals[0])) {
+      try {
+        pollQuestions(githubTracker(page.repo), opts).forEach((l) => console.log(`${page.repo}${l}`));
+      } catch (e: any) {
+        failed++;
+        console.error(`${page.file}: ${String(e.stderr || e.message).split("\n")[0]}`);
+      }
+    }
     return failed ? 1 : 0;
   }
-  if (command === "propose-due") {
+  if (command === "sync-tasks") {
+    const cli = topiaryCli();
+    if (!cli) throw new Refusal("sync-tasks needs the topiary CLI on the path");
+    const boards = topiaryBoards(cli);
     const dir = values.dir ? resolve(values.dir) : nowDir();
-    for (const page of dueProjects(dir)) console.log(page);
-    return 0;
+    let failed = 0;
+    for (const { name, repo, fm } of projectPages(dir, positionals[0])) {
+      if (typeof fm.path !== "string") continue;
+      const checkout = fm.path.replace(/^~(?=\/)/, homedir());
+      const board = boards.get(checkout);
+      if (!board) continue; // no board here, so this project's tasks stay with /build
+      let docs: string | null = null;
+      try {
+        docs = specsAtMain(checkout);
+        const opts = { cwd: checkout, board, cli };
+        const dryRun = Boolean(values["dry-run"]);
+        const runner: Runner = dryRun
+          ? { name: "dry-run", createTask: (t) => (console.log(`would create ${t.key}\t${t.title}`), `dry-${t.key}`) }
+          : topiaryRunner({ ...opts, triage: Boolean(values.triage) });
+        failed += syncProject(docs, githubTracker(repo), runner, topiaryCardIds(opts), dryRun);
+      } catch (e: any) {
+        console.error(`${name}: ${String(e.stderr || e.message).split("\n")[0]}`);
+        failed++;
+      } finally {
+        if (docs) rmSync(docs, { recursive: true, force: true });
+      }
+    }
+    const ok = values["dry-run"] ? "dry run, nothing created" : "every ud:build task has a card";
+    console.log(`sync-tasks: ${failed ? `${failed} problem(s)` : ok}`);
+    return failed ? 1 : 0;
   }
-  if (command === "status-page") {
-    const dir = values.dir ? resolve(values.dir) : nowDir();
-    const rows = statusPage(dir, positionals[0]);
-    const failed = rows.filter((r) => !r.snapshot);
-    for (const r of failed)
-      console.error(`${r.file}: ${r.error}${isTransient(r.error) ? " (GitHub hiccup; next run retries)" : ""}`);
-    console.log(`status-page: ${rows.length - failed.length} of ${rows.length} project pages rebuilt in ${dir}`);
-    return failed.some((r) => !isTransient(r.error)) ? 1 : 0;
+  if (command === "propose") {
+    const [target] = positionals;
+    let dir = "";
+    try {
+      dir = nowDir();
+    } catch (e: any) {
+      if (target) throw new Refusal(e.message);
+    }
+    if (!target) {
+      console.error("Usage: unconscious propose PROJECT|all");
+      const names = dir ? projectNames(dir) : [];
+      if (names.length) console.error(`Projects: ${names.join(", ")}`);
+      return 2;
+    }
+    const harness = process.env.UD_HARNESS === "claude" ? "claude" : "pi";
+    return propose(target, { dir, udRoot: resolve(import.meta.dirname, ".."), harness });
   }
   return help([command]);
 }

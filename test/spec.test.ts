@@ -6,6 +6,7 @@ import {
   errorsIn,
   findPlanForIssue,
   parseTasks,
+  scopeTaskShape,
   specFiles,
   taskOrder,
 } from "../src/spec.ts";
@@ -92,6 +93,36 @@ test("criteria coverage skips after-deploy ones, and tasks can't claim them", ()
   assert.deepEqual(
     messages(base({ "docs/specs/orders/bulk-archive.plan.md": PLAN.replace("Criteria: AC2", "Criteria: AC3") })),
     ["t1 names AC3, an after-deploy criterion; no task makes those true", "AC2 isn't covered by any task"],
+  );
+});
+
+test("a task owns whole criteria, and at most twelve of them", () => {
+  const shared = PLAN.replace("Criteria: AC1.", "Criteria: AC1, AC2.");
+  assert.deepEqual(messages(base({ "docs/specs/orders/bulk-archive.plan.md": shared })), [
+    "AC2 is named by t1 and t2; give each task whole criteria, splitting AC2 into one per task",
+  ]);
+  const many = Array.from({ length: 13 }, (_, i) => `- AC${i + 10}: Claim ${i}.`).join("\n");
+  const ids = Array.from({ length: 13 }, (_, i) => `AC${i + 10}`).join(", ");
+  const root = base({
+    "docs/specs/orders/bulk-archive.md": SPEC.replace("- AC3 (after deploy)", `${many}\n- AC3 (after deploy)`),
+    "docs/specs/orders/bulk-archive.plan.md": PLAN.replace("Criteria: AC2", `Criteria: AC2, ${ids}`),
+  });
+  assert.deepEqual(messages(root), ["t1 names 14 criteria; split it so each task names 12 or fewer"]);
+});
+
+test("task-shape problems count for the plans a change touches, and warn on a whole-repo check", () => {
+  const root = base({
+    "docs/specs/orders/bulk-archive.plan.md": PLAN.replace("Criteria: AC1.", "Criteria: AC1, AC2."),
+  });
+  const all = checkFiles(root, specFiles(root));
+  const plan = "docs/specs/orders/bulk-archive.plan.md";
+  assert.equal(errorsIn(scopeTaskShape(all, [plan])).length, 1, "the plan itself");
+  assert.equal(errorsIn(scopeTaskShape(all, ["docs/specs/orders/bulk-archive.md"])).length, 1, "its spec");
+  assert.deepEqual(scopeTaskShape(all, ["docs/specs/other/x.md"]), [], "an unrelated change");
+  assert.deepEqual(
+    scopeTaskShape(all, null).map((p) => p.warning),
+    [true],
+    "a whole-repo check",
   );
 });
 
@@ -189,6 +220,7 @@ test("spec-to-tasks builds one keyed task per plan task", () => {
   assert.match(tasks[0].body, /Persona: `docs\/personas\/orders.md`/);
   assert.match(tasks[0].body, /- AC2: More than 500 ids/);
   assert.doesNotMatch(tasks[0].body, /AC1:/);
+  assert.match(tasks[0].body, /## Non-goals\n\n- Undo\./);
   assert.match(tasks[0].body, /orders\/I2: exception: the bulk path/);
   assert.match(tasks[0].body, /Refs #412`, never `Closes`/);
   assert.deepEqual(
@@ -203,16 +235,16 @@ test("spec-to-tasks builds one keyed task per plan task", () => {
 
 test("trivial issues carry their criteria in the body", () => {
   assert.deepEqual(
-    checkIssueBody("#9", "Fix the typo.\n\n## Acceptance criteria\n\n- AC1: The footer says Silk.\n"),
+    checkIssueBody("#9", "Fix the typo.\n\n## Acceptance criteria\n\n- AC1: The footer says Acme.\n"),
     [],
   );
   assert.deepEqual(
     checkIssueBody("#9", "Fix the typo.").map((p) => p.message),
     ['issue body has no "## Acceptance criteria"'],
   );
-  const t = taskFromIssue({ ...issue, body: "## Acceptance criteria\n\n- AC1: The footer says Silk.\n" });
+  const t = taskFromIssue({ ...issue, body: "## Acceptance criteria\n\n- AC1: The footer says Acme.\n" });
   assert.equal(t.key, "gh-412/t1");
-  assert.match(t.body, /- AC1: The footer says Silk\./);
-  assert.deepEqual(t.criteria, [{ id: "AC1", afterDeploy: false, text: "The footer says Silk." }]);
+  assert.match(t.body, /- AC1: The footer says Acme\./);
+  assert.deepEqual(t.criteria, [{ id: "AC1", afterDeploy: false, text: "The footer says Acme." }]);
   assert.deepEqual(validate(taskSchema, t), []);
 });

@@ -25,7 +25,7 @@ function invariantLines(invs: { id: string; verdict: string }[]) {
 }
 
 const closing = (issue: Issue, key: string) =>
-  `The PR's title starts with \`${key}\` and its body says \`Refs #${issue.number}\`, never \`Closes\`; ` +
+  `The PR's title names \`${key}\` and follows the repo's title rules, and its body says \`Refs #${issue.number}\`, never \`Closes\`; ` +
   `that is how the merge job knows this task is done.`;
 
 // Designed tier: one task per unchecked plan task.
@@ -51,6 +51,11 @@ export function tasksFromPlan(root: string, planPath: string, issue: Issue): { t
       "## Criteria",
       "",
       criteriaList(criteria),
+      "",
+      // The review reads the card, not the spec: a Non-goal here is out of scope, not a finding.
+      "## Non-goals",
+      "",
+      spec.nonGoals || "none",
       "",
       "## Setup note",
       "",

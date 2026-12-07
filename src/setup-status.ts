@@ -1,4 +1,4 @@
-// `unconscious status`: what `enable` installed for each harness, and which `schedule` jobs are on.
+// `unconscious doctor`: what `enable` installed for each harness, and which `schedule` jobs are on.
 // The paths and env overrides match bin/unconscious, which writes them.
 
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
@@ -7,11 +7,7 @@ import { basename, dirname, join } from "node:path";
 import { c, no, pad, yes } from "./style.ts";
 
 const CLAUDE_MARK = "<!-- written by unconscious enable --harness claude; disable removes it -->";
-export const JOBS = [
-  ["status-page", "every 15 minutes"],
-  ["propose", `daily at ${(process.env.UD_PROPOSE_HOUR ?? "7").padStart(2, "0")}:00`],
-  ["mirror", "every 15 minutes"],
-] as const;
+export const JOBS = [["sync-tasks", "every 5 minutes"]] as const;
 
 const paths = (udRoot: string, env = process.env, home = env.HOME ?? homedir()) => ({
   skills: join(udRoot, "skills"),
@@ -22,7 +18,6 @@ const paths = (udRoot: string, env = process.env, home = env.HOME ?? homedir()) 
   bili: env.BILI_CONFIG ?? join(home, ".config/billion-context/billion-context.json"),
   claudeAgents: env.CLAUDE_AGENTS_DIR ?? join(home, ".claude/agents"),
   claudeSkills: env.CLAUDE_SKILLS_DIR ?? join(home, ".claude/skills"),
-  launchAgents: join(home, "Library/LaunchAgents"),
   systemdUser: join(env.XDG_CONFIG_HOME ?? join(home, ".config"), "systemd/user"),
 });
 
@@ -63,28 +58,15 @@ function linkedSkills(names: string[], dir: string, udRoot: string): { skills: s
   return { skills, from };
 }
 
-// When a job runs, from its plist, so a changed interval shows as it was turned on.
-function when(plist: string, fallback: string): string {
-  const text = readFileSync(plist, "utf8");
-  const every = text.match(/<key>StartInterval<\/key>\s*<integer>(\d+)</);
-  if (every) {
-    const n = Number(every[1]);
-    return n % 60 ? `every ${n} seconds` : `every ${n / 60} minute${n === 60 ? "" : "s"}`;
-  }
-  const hour = text.match(/<key>Hour<\/key>\s*<integer>(\d+)</);
-  return hour ? `daily at ${hour[1].padStart(2, "0")}:00` : fallback;
-}
-
-// The same, from a systemd timer (Linux).
-function whenTimer(timer: string, fallback: string): string {
+// When a job runs, from its systemd timer, so a changed interval shows as it was turned on.
+function when(timer: string, fallback: string): string {
   const text = readFileSync(timer, "utf8");
   const every = text.match(/^OnUnitActiveSec=(\d+)$/m);
   if (every) {
     const n = Number(every[1]);
     return n % 60 ? `every ${n} seconds` : `every ${n / 60} minute${n === 60 ? "" : "s"}`;
   }
-  const hour = text.match(/^OnCalendar=\S+ (\d+):/m);
-  return hour ? `daily at ${hour[1]}:00` : fallback;
+  return fallback;
 }
 
 export interface SetupStatus {
@@ -127,11 +109,8 @@ export function setupStatus(udRoot: string): SetupStatus {
     },
     jobs: JOBS.map(([name, fallback]) => {
       const timer = join(p.systemdUser, `unconscious-${name}.timer`);
-      if (existsSync(timer))
-        return { name, on: true, when: whenTimer(timer, fallback), log: `journalctl --user -u unconscious-${name}` };
-      const plist = join(p.launchAgents, `dev.unconscious.${name}.plist`);
-      const on = existsSync(plist);
-      return { name, on, when: on ? when(plist, fallback) : fallback, log: `~/Library/Logs/unconscious-${name}.log` };
+      const on = existsSync(timer);
+      return { name, on, when: on ? when(timer, fallback) : fallback, log: `journalctl --user -u unconscious-${name}` };
     }),
   };
 }
@@ -164,6 +143,6 @@ export function formatStatus(s: SetupStatus): string {
   out.push("", c.head("Schedule"));
   const w = Math.max(...s.jobs.map((j) => j.when.length)) + 2;
   for (const j of s.jobs) line(j.on, j.name, j.on ? `${pad(j.when, w)}${c.dim(j.log)}` : c.dim(j.when));
-  if (!s.jobs.some((j) => j.on)) hint("unconscious schedule on");
+  if (!s.jobs.some((j) => j.on)) hint("unconscious schedule tasks");
   return out.join("\n");
 }

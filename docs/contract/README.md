@@ -3,17 +3,17 @@ status: needs-review
 proposed: 2026-11-28
 ---
 
-UD and Alice plug together through three JSON shapes. This folder is their one home, and Alice's copy of the schemas must match it. [Who owns what](../Who%20owns%20what.md) says how the two split the work.
+UD and Topiary plug together through three JSON shapes. This folder is their one home, and Topiary's copy of the schemas must match it.
 
 | Schema | What it is | Produced by | Consumed by |
 |---|---|---|---|
-| [`task.schema.json`](task.schema.json) | Task: one unit of work, for one Creator in one worktree | UD's `spec-to-tasks`, one per unticked plan task, or one for a trivial issue | The runner. Alice makes a card from it, and the session runner prints it for `/build`. |
-| [`task-state.schema.json`](task-state.schema.json) | TaskState: where a task's card stands | Alice, one per card | UD, to see which tasks are in flight and what their review said |
-| [`verdict.schema.json`](verdict.schema.json) | Verdict: one review of a task's change | The Shadow, and Alice's reviewer | Alice's review gate, which approves, sends the card back, or leaves it for a person. TaskState carries the latest one. |
+| [`task.schema.json`](task.schema.json) | Task: one unit of work, for one Creator in one worktree | UD's `spec-to-tasks`, one per unticked plan task, or one for a trivial issue | The runner. Topiary makes a card from it, and the session runner prints it for `/build`. |
+| [`task-state.schema.json`](task-state.schema.json) | TaskState: where a task's card stands | Topiary, one per card | UD, to see which tasks are in flight and what their review said |
+| [`verdict.schema.json`](verdict.schema.json) | Verdict: one review of a task's change | The Shadow, and Topiary's reviewer | Topiary's review gate, which approves, sends the card back, or leaves it for a person. TaskState carries the latest one. |
 
-Every object carries `contract: 1`. Every change to a schema bumps that number, because both sides reject fields they don't know. Change the schema and its fixtures here first, then Alice's copy.
+Every object carries `contract: 1`. Every change to a schema bumps that number, because both sides reject fields they don't know. Change the schema and its fixtures here first, then Topiary's copy.
 
-Not all of it is wired yet. Alice takes a Task as `alice create` flags, with the criteria in its body, and UD reads Alice's own `alice cards --json` rather than a TaskState.
+Not all of it is wired yet. Topiary takes a Task as `topiary create` flags, with the criteria in its body, and UD reads Topiary's own `topiary cards --json` rather than a TaskState.
 
 ## Task
 

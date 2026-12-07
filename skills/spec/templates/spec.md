@@ -14,6 +14,7 @@ surfaces:
 ## Non-goals
 
 - <What this behaviour deliberately does not do.>
+- <For a lifecycle: each fault outside its failure model, such as a clock that jumps.>
 
 ## Acceptance criteria
 

@@ -20,7 +20,7 @@
     "key": {
       "type": "string",
       "minLength": 1,
-      "description": "Stable across reruns, gh-<issue>/t<n> from UD. Opaque to Alice."
+      "description": "Stable across reruns, gh-<issue>/t<n> from UD. Opaque to Topiary."
     },
     "title": {
       "type": "string",

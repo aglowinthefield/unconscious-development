@@ -3,7 +3,7 @@ status: accepted
 proposed: 2026-11-16
 ---
 
-UD runs two loops. In the planning loop, you decide what work exists: on GitHub, or in Obsidian with the Magician if you use it. In the autonomous loop, the cast turns that work into PRs. You come back in only to review the PR.
+UD runs two loops. In the planning loop, you decide what work exists, as issues on GitHub. If you keep Now pages, the Magician proposes which to spec next when you run `propose`. In the autonomous loop, the cast turns that work into PRs. You come back in only to review the PR.
 
 ## Where things live
 
@@ -24,7 +24,7 @@ flowchart LR
   subgraph Do["Who does the task"]
     direction TB
     Session["A session you start"]
-    Alice["Runner (optional):<br/>Alice or a headless agent"]
+    Topiary["Runner (optional):<br/>Topiary or a headless agent"]
   end
 
   subgraph GH2["GitHub"]
@@ -33,27 +33,25 @@ flowchart LR
 
   subgraph Vault["Obsidian (optional)"]
     direction TB
-    Proposals["Proposals and planning notes<br/>(yours and the Magician's)"]
-    Copies["gh_ and run_ properties<br/>(copies, overwritten on sync)"]
+    Notes["Planning notes and<br/>the Magician's proposals"]
   end
 
   Self -- "1 open an issue" --> Issues
   Issues -- "2 spec it<br/>with the Ruler" --> Specs
   Specs -- "3 merged:<br/>tasks handed out" --> Session
-  Specs -.-> Alice
+  Specs -.-> Topiary
   Session -- "4 PR names<br/>the task key" --> PRs
-  Alice -.-> PRs
+  Topiary -.-> PRs
   PRs -- "5 you merge; the last task closes the issue" --> Issues
 
-  Proposals -. "you accept a proposal" .-> Issues
-  Issues -. "status-page copies" .-> Copies
+  Notes -. "you turn a note into an issue,<br/>or pick a proposed one" .-> Issues
 
   classDef core fill:#eceff1,stroke:#546e7a,color:#263238
   classDef repo fill:#e8f5e9,stroke:#43a047,color:#1b5e20
   classDef opt fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:5 4,color:#424242
   class Issues,PRs,Session core
   class Specs repo
-  class Proposals,Copies,Alice opt
+  class Notes,Topiary opt
   style Vault stroke-dasharray:5 4
 ```
 
@@ -61,14 +59,12 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  subgraph Plan["Planning loop: you, with the Magician if you use Obsidian"]
-    D["Magician proposes work<br/>from issues, specs, Personas"] --> A{"You accept it?"}
-    A -- "no" --> X["Dropped or deferred"]
-    A -- "yes" --> I["Issue: ud:spec"]
+  subgraph Plan["Planning loop: you"]
+    D["You pick work<br/>from issues, specs, Personas,<br/>or the Magician's proposals"] --> I["Issue: ud:spec"]
     I --> T{"Tier?"}
     T -- "trivial" --> TC["The Ruler drafts criteria into the issue<br/>You add ud:build"]
     T -- "designed" --> SP["Spec PR on spec/&lt;issue&gt;<br/>you and the Ruler draft spec and plan"]
-    SP --> Q["Open questions: the Ruler asks you<br/>and writes your answers into the spec"]
+    SP --> Q["unconscious questions: open questions arrive as PR threads<br/>your replies are written into the spec"]
     Q --> C{"check-spec green?"}
     C -- "no: the PR comment says why" --> SP
     C -- "yes" --> M["You merge the spec PR<br/>(merging approves it)"]
@@ -78,7 +74,7 @@ flowchart TD
     M --> R["Issue: ud:build<br/>spec-to-tasks makes gh-&lt;issue&gt;/t1…"]
     TC --> R
     R --> RN{"Runner, by autonomy"}
-    RN -- "full" --> B["Alice or a headless agent"]
+    RN -- "full" --> B["Topiary or a headless agent"]
     RN -- "assisted" --> S["Interactive session"]
     B --> V["Vessel: Creator builds,<br/>Shadow judges criteria and invariants,<br/>Trickster runs what needs a run"]
     S --> V
@@ -95,7 +91,7 @@ flowchart TD
   VF --> CL
 
   classDef you fill:#ede7f6,stroke:#7e57c2,color:#311b92
-  class A,RV,SP,M,TC you
+  class D,RV,SP,M,TC you
 ```
 
 The purple steps are yours. Everything else runs without you.
@@ -103,4 +99,3 @@ The purple steps are yours. Everything else runs without you.
 ## Decided since
 
 - A task is done when a merged PR names its key, or its plan box is ticked. `task-merged` finishes the issue from that.
-- How UD, Alice, and Impression split the work, and where state lives: see [[Who owns what]].
