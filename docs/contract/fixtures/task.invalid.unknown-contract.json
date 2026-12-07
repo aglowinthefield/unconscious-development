@@ -1,0 +1,16 @@
+{
+  "contract": 2,
+  "key": "gh-412/t2",
+  "title": "gh-412/t2: Add selection and the archive button to the orders list",
+  "body": "Refs https://github.com/o/r/issues/412\n\n## Task\n\nAdd selection and the archive button to the orders list.\n\n## Criteria\n\n- AC1: Selecting 30 orders and archiving leaves 20 in the list.\n",
+  "after": [
+    "gh-412/t1"
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "text": "Selecting 30 orders and archiving leaves 20 in the list.",
+      "afterDeploy": false
+    }
+  ]
+}

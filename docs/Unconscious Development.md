@@ -129,7 +129,7 @@ Ticket: silk-remix #412, "Bulk archive from the orders list", labelled `domain:o
 2. Choosing. Self. When you next look at the page you pick #412 and open a spec session. Not an authorization; nothing runs yet.
 3. Spec. Self and Ruler, together. Interactive session on `spec/412`. The Ruler wears `docs/personas/orders.md`. It sends an Explorer for the facts (where the list query lives, how single archive works, whether a soft-delete flag exists). It sends a Sage for the shape (client loop, one mutation, or background job; recommends one, with a reason). You argue with the Ruler, pick the mutation, and no spec for bulk archive exists yet, so the Ruler writes `docs/specs/orders/bulk-archive.md` with acceptance criteria and a setup note, and beside it `bulk-archive.plan.md` with the chosen mutation, the Sage's reason, and the tasks. A later issue that changes bulk archive edits the spec and gets a new plan. PR opened, `check-spec` passes, you merge. First authorization point. The merge job flips the label to `ready-for-agent`.
 4. Tasks. The merge job. `spec-to-tasks` turns the plan into tasks and the runner starts them. One task, one Creator vessel; the task body names the Persona path and the criteria.
-5. Making. Creator with Shadow. The runner starts a session in a fresh worktree. The Creator reads the Persona, implements, runs tests. Before reporting it summons a Shadow with the criteria copied from the task body. The Shadow returns `criteria: [{id, verdict, evidence}]`: the 500-id limit `met`, the audit-log entry `met`, "list shows 20 after archiving 30" `needs-run`. The Creator reports with the array attached. The vessel reaches Review.
+5. Making. Creator with Shadow. The runner starts a session in a fresh worktree. The Creator reads the Persona, implements, runs tests. Before reporting it summons a Shadow with the criteria copied from the task body. The Shadow returns a [Verdict](contract/README.md#verdict) with one entry per criterion: the 500-id limit `met`, the audit-log entry `met`, "list shows 20 after archiving 30" `needs-run`. The Creator reports with the Verdict attached. The vessel reaches Review.
 6. Verifying. Trickster. Because one criterion is `needs-run`, a dependent vessel gets that criterion and the setup note: seed 50 orders, archive 30, assert the list shows 20. Pass or fail, nothing else. Had every criterion been `met`, this step would not exist.
 7. Approval. Self. The ready notice is the first you hear since the merge: one diff, a verdict array, a verify result. Approve, merge. Second and last authorization point.
 8. Closing. The merge job. This was the spec's last task, so the job sets the spec to `built`. No criterion is after-deploy, so it closes #412 with the verdict arrays and PR links. Had one been, #412 would move to `verifying` and close when a Trickster settled it against production.
@@ -139,13 +139,9 @@ What the walk shows: the Ruler appears once, at spec time, where you are present
 
 ## Verification scope
 
-The spec says what must be true. Who checks each claim is a property of the claim, decided when the diff exists, not a mode the spec picks. The Shadow's verdict has three states[^Q13][^Q37] (revised):
+The spec says what must be true. Who checks each claim is a property of the claim, decided when the diff exists, not a mode the spec picks. The Shadow returns a [Verdict](contract/README.md#verdict), which gives each criterion one of the states the contract lists, with evidence[^Q13][^Q37] (revised). The contract also holds the rules that tie those states to approve, request changes or needs a person.
 
-```
-criteria: [{ id, verdict: met | unmet | needs-run | after-deploy, evidence }]
-```
-
-The Shadow returns the same array for the Persona's invariants, keyed by invariant id, so a plan that claims an invariant holds while the diff breaks it comes back `unmet`.
+The Verdict covers the Persona's invariants too, keyed by invariant id, so a plan that claims an invariant holds while the diff breaks it comes back `unmet`.
 
 `met` and `unmet` need evidence from the diff. `needs-run` means the claim cannot be known by reading, and the evidence field says what would have to run. Any `needs-run` produces a Trickster vessel with exactly those criteria and the spec's setup note. None means the Shadow's verdict is the whole verification. A package bump comes out as all `met` with no Trickster, without anyone labelling it trivial.
 
@@ -254,7 +250,7 @@ This repo, the cast: role definitions for all of it, with the Shadow's verdict c
 
 This repo: `check-spec` (both spec tiers); the `tracker` adapter with a `gh` implementation; `spec-to-tasks` and the `runner` adapter with an Alice implementation; spec, Persona, `PROJECT.md` templates; state-flip workflow.
 
-Alice, as a runner: store the `criteria` array on the task; start a Trickster vessel when any verdict is `needs-run`.
+Alice, as a runner: take the [Task](contract/README.md#task) with its `criteria`, and keep a copy of the [contract](contract/README.md) with a check that it still matches; start a Trickster vessel when any verdict is `needs-run`.
 
 silk-remix: six Personas under `docs/personas/` (ingestion-search, mobile, web, api-contracts-shared, infra-ci-release, billing-insights-console), drafted by an Explorer from `docs/agent-map/`, `CODEBASE_OVERVIEW.md`, ADRs, `notes/03 Landscape/`; you edit invariants and standing questions[^Q28]. `PROJECT.md`. Linear migration script.
 

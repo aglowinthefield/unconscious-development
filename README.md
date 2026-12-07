@@ -96,6 +96,7 @@ Card images: Rider-Waite deck, 1909, public domain, via Wikimedia Commons.
 - [Glossary](docs/Glossary.md): what each name means.
 - [Development flow](docs/Development%20flow.md): the full loop as a diagram.
 - [Who owns what](docs/Who%20owns%20what.md): how UD, Alice, and Impression split the work, and where state lives.
+- [Contract](docs/contract/README.md): the Task, TaskState and Verdict schemas UD and Alice exchange.
 - [Unconscious Development](docs/Unconscious%20Development.md): the design doc. Decisions leave it as they get their own file under `docs/`.
 - `docs/archive/`: the interview and drafts the design grew from. Reference only.
 

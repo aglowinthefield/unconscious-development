@@ -1,0 +1,19 @@
+{
+  "contract": 1,
+  "key": "gh-412/t1",
+  "title": "gh-412/t1: Add the bulk archive mutation with a 500-id limit",
+  "body": "Refs https://github.com/o/r/issues/412\n\n## Task\n\nAdd the bulk archive mutation with a 500-id limit.\n",
+  "after": [],
+  "criteria": [
+    {
+      "id": "AC2",
+      "text": "More than 500 ids is refused with a 400.",
+      "afterDeploy": false
+    },
+    {
+      "id": "AC3",
+      "text": "Archive errors stay under 1 per day for a week.",
+      "afterDeploy": true
+    }
+  ]
+}

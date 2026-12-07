@@ -35,8 +35,9 @@ export function tasksFromPlan(root: string, planPath: string, issue: Issue): { t
   const persona = readPersona(root, spec.domain);
   const byId = new Map(spec.criteria.map((c) => [c.id, c]));
   const skipped = plan.tasks.filter((t) => t.done).map((t) => t.id);
-  const tasks = taskOrder(plan.tasks.filter((t) => !t.done)).map((t) => {
+  const tasks = taskOrder(plan.tasks.filter((t) => !t.done)).map((t): TaskInput => {
     const key = taskKey(issue.number, t.id);
+    const criteria = t.criteria.map((id) => byId.get(id)).filter((c) => c !== undefined);
     const body = [
       `Refs ${issue.url}`,
       "",
@@ -49,7 +50,7 @@ export function tasksFromPlan(root: string, planPath: string, issue: Issue): { t
       "",
       "## Criteria",
       "",
-      criteriaList(t.criteria.map((id) => byId.get(id)!).filter(Boolean)),
+      criteriaList(criteria),
       "",
       "## Setup note",
       "",
@@ -62,10 +63,12 @@ export function tasksFromPlan(root: string, planPath: string, issue: Issue): { t
       closing(issue, key),
     ].join("\n");
     return {
+      contract: 1,
       key,
       title: title(key, t.text),
       body,
       after: t.after.filter((a) => /^t\d+$/.test(a) && !skipped.includes(a)).map((a) => taskKey(issue.number, a)),
+      criteria,
     };
   });
   return { tasks, skipped };
@@ -88,5 +91,5 @@ export function taskFromIssue(issue: Issue): TaskInput {
     "",
     closing(issue, key),
   ].join("\n");
-  return { key, title: `${key}: ${issue.title}`, body, after: [] };
+  return { contract: 1, key, title: `${key}: ${issue.title}`, body, after: [], criteria };
 }

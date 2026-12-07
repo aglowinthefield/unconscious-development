@@ -15,6 +15,8 @@ UD is the method: Personas, specs, plans, tasks, and review against the criteria
 
 Alice never learns UD's concepts. To Alice, a task key like `gh-42/t1` is an opaque `--key`, and Alice writes it into the footer of every PR it opens.
 
+UD and Alice exchange three shapes, Task, TaskState and Verdict. Their schemas live in [`docs/contract/`](contract/README.md), and Alice's copy of them must match.
+
 ## Where state lives
 
 | Owner | Owns |

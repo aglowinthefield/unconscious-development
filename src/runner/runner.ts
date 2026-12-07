@@ -1,10 +1,15 @@
+import type { Criterion } from "../spec.ts";
+
 // The runner adapter. A task is one vessel: one agent session in one fresh worktree.
 
+// The contract's Task: docs/contract/task.schema.json.
 export interface TaskInput {
+  contract: 1;
   key: string; // gh-<issue>/<task>, stable so a rerun finds the same task
   title: string;
   body: string;
   after: string[]; // keys of tasks this one waits on
+  criteria: Criterion[];
 }
 
 export interface Runner {
