@@ -7,11 +7,16 @@ import { PERSONA, PLAN, SPEC, repo } from "./fixtures.ts";
 
 // One sync of a repo holding #412's approved spec and plan (t1, then t2 after t1), with #412
 // labelled ud:build, against a board that already has `cards`.
-function sync(cards: Record<string, string>, issues = [412], prs: { open?: string[]; merged?: string[] } = {}) {
+function sync(
+  cards: Record<string, string>,
+  issues = [412],
+  prs: { open?: string[]; merged?: string[] } = {},
+  plan = PLAN,
+) {
   const root = repo({
     "docs/personas/orders.md": PERSONA,
     "docs/specs/orders/bulk-archive.md": SPEC,
-    "docs/specs/orders/bulk-archive.plan.md": PLAN,
+    "docs/specs/orders/bulk-archive.plan.md": plan,
   });
   const calls: string[] = [];
   const issue = (number: number): Issue => ({
@@ -81,4 +86,25 @@ test("a task with an open PR gets no card, and the task after it waits for a lat
 
 test("a trivial issue that a PR already refers to gets no card", () => {
   assert.deepEqual(sync({}, [7], { open: ["Fix the typo (#7)"] }), { failed: 0, calls: [] });
+});
+
+// The same plan split before the task-shape rules: t2 also names AC2, which t1 names.
+const SHARED = PLAN.replace("Criteria: AC1. after: t1", "Criteria: AC1, AC2. after: t1");
+
+test("a plan that breaks a task-shape rule gets no cards when none of its tasks has started", () => {
+  assert.deepEqual(sync({}, [412], {}, SHARED), { failed: 1, calls: [] });
+});
+
+test("a plan split before the task-shape rules keeps syncing once a task has a card", () => {
+  assert.deepEqual(sync({ "gh-412/t1": "c1" }, [412], {}, SHARED), {
+    failed: 0,
+    calls: ["card gh-412/t2 after c1", "comment #412 Topiary cards created: `gh-412/t2` (card new-gh-4)."],
+  });
+});
+
+test("a plan split before the task-shape rules keeps syncing once a PR names one of its tasks", () => {
+  assert.deepEqual(sync({}, [412], { merged: ["gh-412/t1: Add the bulk archive mutation"] }, SHARED), {
+    failed: 0,
+    calls: ["card gh-412/t2", "comment #412 Topiary cards created: `gh-412/t2` (card new-gh-4)."],
+  });
 });

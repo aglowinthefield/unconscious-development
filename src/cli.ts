@@ -73,7 +73,16 @@ function pickRunner(name: string | undefined, root: string, board?: string): Run
   throw new Refusal(`unknown runner "${chosen}"; use topiary or session`);
 }
 
-function specToTasks(root: string, tracker: Tracker, issue: Issue, runner: Runner, dryRun: boolean): TaskInput[] {
+// `started` says the plan's tasks already have cards or PRs. The task-shape rules judge a plan
+// being split, so a plan split before they existed keeps its tasks and gets them as warnings.
+function specToTasks(
+  root: string,
+  tracker: Tracker,
+  issue: Issue,
+  runner: Runner,
+  dryRun: boolean,
+  started = false,
+): TaskInput[] {
   const problems: string[] = [];
   const state = stateOf(issue);
   if (!issue.open) problems.push(`#${issue.number} is closed`);
@@ -89,7 +98,8 @@ function specToTasks(root: string, tracker: Tracker, issue: Issue, runner: Runne
     const spec = readSpec(specPathFor(plan));
     if (spec.status !== "approved")
       problems.push(`${spec.path.slice(root.length + 1)} is ${spec.status}, not approved`);
-    const found = checkFiles(root, [specPathFor(plan), plan]);
+    const checked = checkFiles(root, [specPathFor(plan), plan]);
+    const found = started ? scopeTaskShape(checked, null) : checked;
     report(found);
     if (errorsIn(found).length) problems.push("the spec or plan fails check-spec");
     const built = tasksFromPlan(root, plan, issue);
@@ -200,6 +210,8 @@ export function syncProject(
       // A trivial issue's one task is any PR that refers to it, as task-merged counts it.
       if (!findPlanForIssue(root, issue) && (open.length || merged.length)) continue;
       const [built, inFlight] = [named(merged), named(open)];
+      const started =
+        built.size > 0 || inFlight.size > 0 || [...cards.keys()].some((k) => k.startsWith(`gh-${issue.number}/`));
       const once: Runner = {
         name: runner.name,
         createTask(task, ids) {
@@ -214,7 +226,7 @@ export function syncProject(
           return card;
         },
       };
-      specToTasks(root, tracker, issue, once, false);
+      specToTasks(root, tracker, issue, once, false, started);
     } catch (e: any) {
       console.error(`#${issue.number}: ${String(e.stderr || e.message).split("\n")[0]}`);
       failed++;
