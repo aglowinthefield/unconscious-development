@@ -13,6 +13,9 @@ import {
 import { taskFromIssue, tasksFromPlan } from "../src/tasks.ts";
 import type { Issue } from "../src/tracker/tracker.ts";
 import { PERSONA, PLAN, SPEC, repo } from "./fixtures.ts";
+import { validate } from "./json-schema.ts";
+
+const taskSchema = new URL("../docs/contract/task.schema.json", import.meta.url).pathname;
 
 const base = (over: Record<string, string> = {}) =>
   repo({
@@ -220,6 +223,14 @@ test("spec-to-tasks builds one keyed task per plan task", () => {
   assert.match(tasks[0].body, /## Non-goals\n\n- Undo\./);
   assert.match(tasks[0].body, /orders\/I2: exception: the bulk path/);
   assert.match(tasks[0].body, /Refs #412`, never `Closes`/);
+  assert.deepEqual(
+    tasks.map((t) => t.criteria),
+    [
+      [{ id: "AC2", afterDeploy: false, text: "More than 500 ids is refused with a 400." }],
+      [{ id: "AC1", afterDeploy: false, text: "Selecting 30 orders and archiving leaves 20 in the list." }],
+    ],
+  );
+  for (const t of tasks) assert.deepEqual(validate(taskSchema, t), [], t.key);
 });
 
 test("trivial issues carry their criteria in the body", () => {
@@ -234,4 +245,6 @@ test("trivial issues carry their criteria in the body", () => {
   const t = taskFromIssue({ ...issue, body: "## Acceptance criteria\n\n- AC1: The footer says Acme.\n" });
   assert.equal(t.key, "gh-412/t1");
   assert.match(t.body, /- AC1: The footer says Acme\./);
+  assert.deepEqual(t.criteria, [{ id: "AC1", afterDeploy: false, text: "The footer says Acme." }]);
+  assert.deepEqual(validate(taskSchema, t), []);
 });

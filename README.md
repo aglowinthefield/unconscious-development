@@ -92,6 +92,7 @@ Card images: Rider-Waite deck, 1909, public domain, via Wikimedia Commons.
 - [Quickstart](docs/Quickstart.md): one change from issue to merged PR.
 - [Glossary](docs/Glossary.md): what each name means.
 - [Development flow](docs/Development%20flow.md): the full loop as a diagram.
+- [Contract](docs/contract/README.md): the Task, TaskState and Verdict schemas UD and Topiary exchange.
 - [Unconscious Development](docs/Unconscious%20Development.md): the design doc. Decisions leave it as they get their own file under `docs/`.
 
 ## Working on UD
