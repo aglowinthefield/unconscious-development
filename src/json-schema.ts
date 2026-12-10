@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-// Validates against the JSON Schema (2020-12) keywords docs/contract/ uses, so its tests need no
-// dependency. A keyword it doesn't implement throws, so a schema can't pass unchecked.
+// Validates against the JSON Schema (2020-12) keywords docs/contract/ uses, so the contract tests
+// and `verdict` need no dependency. A keyword it doesn't implement throws, so a schema can't pass
+// unchecked.
 type Schema = { [keyword: string]: any };
 
 const ANNOTATIONS = new Set(["$schema", "$id", "title", "description", "$comment", "then"]);

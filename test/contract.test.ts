@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { validate } from "./json-schema.ts";
+import { validate } from "../src/json-schema.ts";
 
 const dir = join(import.meta.dirname, "../docs/contract");
 const schemas = ["task", "task-state", "verdict"];

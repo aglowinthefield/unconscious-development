@@ -34,6 +34,7 @@ import { handedOutChanges, refersTo, taskIdsIn, taskMerged } from "./task-merged
 import { commandFor, help } from "./help.ts";
 import { projectNames, propose } from "./propose.ts";
 import { formatStatus, setupStatus } from "./setup-status.ts";
+import { reviewVerdict } from "./verdict.ts";
 
 class Refusal extends Error {}
 
@@ -287,6 +288,8 @@ async function main(argv: string[]): Promise<number> {
       sweep: { type: "boolean" },
       title: { type: "string" },
       "body-tail": { type: "string" },
+      worktree: { type: "string" },
+      task: { type: "string" },
     },
   });
   if (values.help) return help([command]);
@@ -504,6 +507,24 @@ async function main(argv: string[]): Promise<number> {
     const ok = values["dry-run"] ? "dry run, nothing created" : "every ud:build task has a card";
     console.log(`sync-tasks: ${failed ? `${failed} problem(s)` : ok}`);
     return failed ? 1 : 0;
+  }
+  if (command === "verdict") {
+    const { worktree, base, task } = values;
+    if (!worktree || !base || !task) throw new Refusal("verdict needs --worktree PATH, --base REF and --task FILE");
+    let verdict;
+    try {
+      verdict = reviewVerdict({
+        worktree: resolve(worktree),
+        base,
+        task: resolve(task),
+        udRoot: resolve(import.meta.dirname, ".."),
+        harness: process.env.UD_HARNESS === "claude" ? "claude" : "pi",
+      });
+    } catch (e: any) {
+      throw new Refusal(`verdict: ${e.message}`);
+    }
+    console.log(JSON.stringify(verdict, null, 2));
+    return 0;
   }
   if (command === "propose") {
     const [target] = positionals;
