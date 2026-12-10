@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { topiaryRunner } from "../src/runner/topiary.ts";
 import { sessionRunner } from "../src/runner/session.ts";
 import { CONTRACT_FIXTURES, fakeAlice } from "./fixtures.ts";
-import { validate } from "./json-schema.ts";
+import { validate } from "../src/json-schema.ts";
 
 const fixture = (name: string) =>
   JSON.parse(readFileSync(join(CONTRACT_FIXTURES, `task-state.valid.${name}.json`), "utf8"));

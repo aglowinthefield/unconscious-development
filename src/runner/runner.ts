@@ -1,4 +1,5 @@
 import type { Criterion } from "../spec.ts";
+import type { Verdict } from "../verdict.ts";
 
 // The runner adapter. A task is one vessel: one agent session in one fresh worktree.
 
@@ -10,15 +11,6 @@ export interface TaskInput {
   body: string;
   after: string[]; // keys of tasks this one waits on
   criteria: Criterion[];
-}
-
-// The contract's Verdict: docs/contract/verdict.schema.json.
-export interface Verdict {
-  contract: 1;
-  verdict: "approve" | "request_changes" | "needs_human";
-  reason: string;
-  criteria: { id: string; verdict: "met" | "unmet" | "needs-run" | "after-deploy"; evidence: string }[];
-  findings: { severity: "blocker" | "major" | "minor"; category: string; title: string; why: string; fix: string }[];
 }
 
 // The contract's TaskState: docs/contract/task-state.schema.json.
