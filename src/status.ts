@@ -7,7 +7,9 @@ import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { parseDoc, section, type Frontmatter } from "./markdown.ts";
 import { parseTasks } from "./spec.ts";
+import { taskKey } from "./tasks.ts";
 import { issueLabels, STATE_LABELS } from "./tracker/github.ts";
+import type { Runner, TaskState } from "./runner/runner.ts";
 
 export type Checks = "failing" | "pending" | "green" | "none";
 
@@ -36,6 +38,13 @@ export interface SpecState {
   issues: string[];
   done: number;
   total: number;
+  tasks: SpecTask[]; // empty when the plan names no issue, since a task's key needs one
+}
+
+export interface SpecTask {
+  key: string;
+  ticked: boolean;
+  state?: TaskState | null; // unset until the runner is read; null when it has no such task
 }
 
 export interface MainRun {
@@ -113,8 +122,9 @@ function specsOnMain(path: string): SpecState[] {
     const status = String(spec.frontmatter?.status ?? "");
     if (status !== "approved" && status !== "draft") continue;
     const planFile = f.replace(/\.md$/, ".plan.md");
-    const tasksBody = files.includes(planFile) ? (section(parseDoc(show(planFile)), "Tasks")?.body ?? "") : "";
-    const tasks = parseTasks(tasksBody);
+    const plan = files.includes(planFile) ? parseDoc(show(planFile)) : null;
+    const tasks = parseTasks(plan ? (section(plan, "Tasks")?.body ?? "") : "");
+    const issue = /(?:\/issues\/|#)(\d+)$/.exec(String(plan?.frontmatter?.issue ?? ""))?.[1];
     if (status === "draft" && !tasks.some((t) => t.done)) continue; // an ordinary draft
     const issues = spec.frontmatter?.issues;
     out.push({
@@ -123,12 +133,30 @@ function specsOnMain(path: string): SpecState[] {
       issues: Array.isArray(issues) ? issues : issues ? [issues] : [],
       done: tasks.filter((t) => t.done).length,
       total: tasks.length,
+      tasks: issue ? tasks.map((t) => ({ key: taskKey(Number(issue), t.id), ticked: t.done })) : [],
     });
   }
   return out;
 }
 
-export function gather(fm: Frontmatter, now = new Date()): Snapshot {
+// Reads each approved spec's task states from the runner, and counts a task it merged as done.
+// Returns why they aren't listed, if they aren't: no runner that keeps them, or one that didn't answer.
+export function readTaskStates(specs: SpecState[], runner?: Runner): string | null {
+  if (!runner) return "No Topiary CLI, so each spec's tasks aren't listed.";
+  const approved = specs.filter((sp) => sp.status !== "draft");
+  const tasks = approved.flatMap((sp) => sp.tasks);
+  try {
+    for (const t of tasks) t.state = runner.taskState(t.key);
+    for (const sp of approved)
+      if (sp.tasks.length) sp.done = sp.tasks.filter((t) => t.ticked || t.state?.mergedSha).length;
+    return null;
+  } catch (e: any) {
+    for (const t of tasks) delete t.state;
+    return `${runner.name} didn't answer, so each spec's tasks aren't listed: ${String(e.stderr || e.message).split("\n")[0]}`;
+  }
+}
+
+export function gather(fm: Frontmatter, runner?: Runner, now = new Date()): Snapshot {
   const repo = String(fm.repo);
   const limits: string[] = [];
   const mine = [...prs(repo, "is:open author:@me"), ...prs(repo, "is:open assignee:@me -author:@me")];
@@ -179,7 +207,8 @@ export function gather(fm: Frontmatter, now = new Date()): Snapshot {
     : null;
   if (!main) limits.push(ci ? `no "${ci}" run in the last 30 on main` : "no push run in the last 30 on main");
 
-  limits.push("Runner tasks aren't read yet; Topiary cards don't show here.");
+  const unread = readTaskStates(specs, runner);
+  if (unread) limits.push(unread);
   return { repo, at: now.toISOString(), mine, reviewRequested, issues, specs, main, limits };
 }
 
@@ -218,6 +247,13 @@ function prLine(p: PR, at: string): string {
 }
 
 const issueLine = (i: IssueRef) => `- ${i.url}`;
+
+function taskLine({ key, ticked, state }: SpecTask): string {
+  if (!state) return `  - \`${key}\`: ${ticked ? "ticked in the plan" : "no card"}`;
+  const verdict = state.verdict ? `verdict ${state.verdict.verdict.replace("_", " ")}` : "no verdict yet";
+  const merged = state.mergedSha ? `, merged in ${state.mergedSha.slice(0, 7)}` : "";
+  return `  - \`${key}\`: ${state.status}, ${verdict}${merged}${state.prUrl ? `, ${state.prUrl}` : ""}`;
+}
 const has = (i: IssueRef, l: string) => i.labels.includes(l);
 
 export function mainLine(s: Snapshot): string {
@@ -265,10 +301,12 @@ export function renderOwned(s: Snapshot): Record<string, string> {
   const flight: string[] = [];
   if (approved(s).length) {
     flight.push("### Specs", "");
-    for (const sp of approved(s))
+    for (const sp of approved(s)) {
       flight.push(
         `- \`${sp.path}\`: ${sp.done} of ${sp.total} tasks done${sp.issues.length ? `, ${sp.issues.join(", ")}` : ""}`,
       );
+      if (sp.tasks.some((t) => t.state !== undefined)) flight.push(...sp.tasks.map(taskLine));
+    }
     flight.push("");
   }
   if (waiting.length) flight.push("### Your PRs", "", ...waiting.map((p) => prLine(p, s.at)), "");

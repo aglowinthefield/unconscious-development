@@ -213,7 +213,7 @@ export function syncProject(
       const started =
         built.size > 0 || inFlight.size > 0 || [...cards.keys()].some((k) => k.startsWith(`gh-${issue.number}/`));
       const once: Runner = {
-        name: runner.name,
+        ...runner,
         createTask(task, ids) {
           const have = cards.get(task.key);
           if (have) return have;
@@ -390,6 +390,9 @@ async function main(argv: string[]): Promise<number> {
         `${values.sweep ? "Task PRs of handed-out issues" : "PRs merged in this push"}: ${changes.map((c) => `#${c.number}`).join(", ") || "none"}`,
       );
     taskMerged(root, t, changes, {
+      // CI can't reach Topiary, so there only PRs count; on its host, so do the tasks it merged.
+      runner: topiaryCli() ? pickRunner(values.runner, root, values.board) : undefined,
+      sweep: Boolean(values.sweep),
       branch: values.branch,
       viaPr: Boolean(values["via-pr"]),
       title: values.title,
@@ -436,15 +439,16 @@ async function main(argv: string[]): Promise<number> {
   }
   if (command === "next") {
     // What's waiting on you, stuck, in flight and ready, from GitHub and this checkout, plus Topiary's task cards.
-    const s = gather({ repo: values.repo ?? repoFromRemote(root), path: root });
-    const owned = renderOwned(s);
     const cli = topiaryCli();
+    const runner = cli ? topiaryRunner({ cwd: root, board: values.board, cli }) : undefined;
+    const s = gather({ repo: values.repo ?? repoFromRemote(root), path: root }, runner);
+    const owned = renderOwned(s);
     if (cli)
       owned["Topiary"] = topiaryTaskLines({ cwd: root, board: values.board, cli }).join("\n") || "No task cards open.";
     for (const heading of ["Waiting on you", "Stuck", "In flight", "Ready", "Topiary"])
       if (owned[heading]) console.log(`## ${heading}\n\n${owned[heading]}\n`);
     console.log(mainLine(s));
-    for (const l of s.limits) if (!(cli && l.startsWith("Runner tasks"))) console.log(`- ${l}`);
+    for (const l of s.limits) console.log(`- ${l}`);
     return 0;
   }
   if (command === "on-merge") {
@@ -491,7 +495,11 @@ async function main(argv: string[]): Promise<number> {
         const opts = { cwd: checkout, board, cli };
         const dryRun = Boolean(values["dry-run"]);
         const runner: Runner = dryRun
-          ? { name: "dry-run", createTask: (t) => (console.log(`would create ${t.key}\t${t.title}`), `dry-${t.key}`) }
+          ? {
+              name: "dry-run",
+              createTask: (t) => (console.log(`would create ${t.key}\t${t.title}`), `dry-${t.key}`),
+              taskState: () => null,
+            }
           : topiaryRunner({ ...opts, triage: Boolean(values.triage) });
         failed += syncProject(docs, githubTracker(repo), runner, topiaryCardIds(opts), dryRun);
       } catch (e: any) {

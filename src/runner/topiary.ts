@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import type { Runner } from "./runner.ts";
+import type { Runner, TaskState } from "./runner.ts";
 
 type Topiary = { cwd: string; board?: string; cli: string; triage?: boolean };
 
@@ -68,6 +68,19 @@ export function topiaryRunner(opts: Topiary): Runner {
       const id = String(card.id ?? card.card?.id);
       console.log(`${task.key}\ttopiary ${id}\t${task.title}`);
       return id;
+    },
+    // `show --key` prints the card's contract TaskState, or fails with Topiary's 404 when no card has the key.
+    taskState(key) {
+      let state: TaskState;
+      try {
+        state = topiaryJson(opts, ["show", "--key", key]);
+      } catch (e: any) {
+        if (/\bTopiary 404\b/.test(String(e.stderr))) return null;
+        throw e;
+      }
+      if (state?.contract !== 1 || state.key !== key)
+        throw new Error(`topiary show --key ${key} answered contract ${state?.contract} for ${state?.key}`);
+      return state;
     },
   };
 }
