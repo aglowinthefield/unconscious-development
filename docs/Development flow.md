@@ -98,4 +98,4 @@ The purple steps are yours. Everything else runs without you.
 
 ## Decided since
 
-- A task is done when a merged PR names its key, or its plan box is ticked. `task-merged` finishes the issue from that.
+- A task is done when a merged PR names its key, its plan box is ticked, or the runner's TaskState for it has a merge commit, as a local Topiary board's does. `task-merged` finishes the issue from that.

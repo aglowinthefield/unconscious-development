@@ -8,12 +8,12 @@ UD and Topiary plug together through three JSON shapes. This folder is their one
 | Schema | What it is | Produced by | Consumed by |
 |---|---|---|---|
 | [`task.schema.json`](task.schema.json) | Task: one unit of work, for one Creator in one worktree | UD's `spec-to-tasks`, one per unticked plan task, or one for a trivial issue | The runner. Topiary makes a card from it, and the session runner prints it for `/build`. |
-| [`task-state.schema.json`](task-state.schema.json) | TaskState: where a task's card stands | Topiary, one per card | UD, to see which tasks are in flight and what their review said |
+| [`task-state.schema.json`](task-state.schema.json) | TaskState: where a task's card stands | Topiary, one per card | UD: `next` lists each spec's tasks with their status and verdict, and `task-merged` counts a task with a `mergedSha` as merged |
 | [`verdict.schema.json`](verdict.schema.json) | Verdict: one review of a task's change | The Shadow, through `unconscious verdict`, and Topiary's reviewer | Topiary's review gate, which approves, sends the card back, or leaves it for a person. TaskState carries the latest one. |
 
 Every object carries `contract: 1`. Every change to a schema bumps that number, because both sides reject fields they don't know. Change the schema and its fixtures here first, then Topiary's copy.
 
-Not all of it is wired yet. Topiary takes a Task as `topiary create` flags, with the criteria in its body, and UD reads Topiary's own `topiary cards --json` rather than a TaskState.
+Not all of it is wired yet. Topiary takes a Task as `topiary create` flags, with the criteria in its body. UD reads a TaskState with `topiary show --key KEY --json`.
 
 ## Task
 
@@ -21,7 +21,7 @@ Not all of it is wired yet. Topiary takes a Task as `topiary create` flags, with
 
 ## TaskState
 
-A task is done only when a merged PR names its key. A TaskState's `status` reports progress and never answers that.
+A task is done when a merged PR names its key or its TaskState has a `mergedSha`, which is how a task merged on a local board with no PR counts. `status` reports progress and never answers that: a `done` card may have closed without merging.
 
 ## Verdict
 

@@ -40,6 +40,7 @@ function sync(
       calls.push(`card ${t.key}${t.after.length ? ` after ${t.after.map((k) => ids.get(k)).join(",")}` : ""}`);
       return `new-${t.key}`;
     },
+    taskState: () => null,
   };
   const failed = syncProject(root, tracker, runner, new Map(Object.entries(cards)));
   return { calls, failed };

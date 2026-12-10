@@ -112,7 +112,7 @@ export const COMMANDS: Command[] = [
     args: "",
     summary: "what's waiting on you, stuck, in flight and ready",
     details:
-      "Reads this repo's open PRs and ud: labelled issues from GitHub, the specs on origin/main, and, when the topiary CLI is on the path, the board's task cards that aren't done. Prints them under Waiting on you, Stuck, In flight, Ready and Topiary, then the last CI run on main.",
+      "Reads this repo's open PRs and ud: labelled issues from GitHub, the specs on origin/main, and, when the topiary CLI is on the path, each approved spec's tasks with their card's status and verdict, and the board's task cards that aren't done. Prints them under Waiting on you, Stuck, In flight, Ready and Topiary, then the last CI run on main.",
     options: [["--board ID", "the Topiary board"], ...ROOT_REPO],
     examples: [["unconscious next", ""]],
   },
@@ -184,7 +184,7 @@ export const COMMANDS: Command[] = [
     args: "--pr N | --head SHA [--base SHA] | --sweep",
     summary: "after a task merges, close out its issue",
     details:
-      "When every task of the issue has a merged PR, sets the spec to built, removes its plan, and closes the issue, or moves it to ud:verify when the spec has after-deploy criteria. Pushes the spec change to the base branch, or opens a PR when the branch refuses. With --via-pr it always opens the PR, from a scratch worktree, so the checkout it runs in is never touched. The PR's title is a conventional commit, docs(<domain>): mark the <name> spec built. On GitHub, set UD_PR_TOKEN to open it with a token whose PRs run checks; one opened with Actions' GITHUB_TOKEN runs none.",
+      "When every task of the issue has merged, sets the spec to built, removes its plan, and closes the issue, or moves it to ud:verify when the spec has after-deploy criteria. Pushes the spec change to the base branch, or opens a PR when the branch refuses. With --via-pr it always opens the PR, from a scratch worktree, so the checkout it runs in is never touched. The PR's title is a conventional commit, docs(<domain>): mark the <name> spec built. On GitHub, set UD_PR_TOKEN to open it with a token whose PRs run checks; one opened with Actions' GITHUB_TOKEN runs none. A task has merged when a merged PR names its key, its plan box is ticked, or, when the topiary CLI is on the path, its card has a merge commit; so on the Topiary host --sweep also finishes issues whose tasks merged on a local board, with no PR.",
     options: [
       ["--pr N", "the task PR that merged"],
       ["--head SHA", "instead of --pr: every PR merged in a push, up to this commit"],

@@ -9,5 +9,6 @@ export function sessionRunner(write: (s: string) => void = (s) => process.stdout
       write(`\n===== ${task.title}${waits}\n${task.body}\n`);
       return task.key;
     },
+    taskState: () => null, // a session keeps no record of its tasks
   };
 }

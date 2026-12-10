@@ -15,7 +15,8 @@ import {
   taskMerged,
 } from "../src/task-merged.ts";
 import type { Change, Issue, Tracker } from "../src/tracker/tracker.ts";
-import { PLAN, SPEC, repo } from "./fixtures.ts";
+import { topiaryRunner } from "../src/runner/topiary.ts";
+import { PLAN, SPEC, fakeAlice, repo } from "./fixtures.ts";
 
 const issue = (over: Partial<Issue> = {}): Issue => ({
   number: 412,
@@ -66,6 +67,7 @@ test("a plan's task needs its key, since the spec PR also refers to the issue; a
     kind: "done",
     afterDeploy: [],
     changes: [pr(1, "Fix copy")],
+    merges: [],
   });
   assert.equal(decide(trivial, issue(), [pr(1, "Fix copy", "unrelated")]).kind, "skip");
 });
@@ -231,4 +233,61 @@ test("a push that merges two tasks of one issue finishes it once, before search 
     calls.find((c) => c.startsWith("comment"))!,
     /\(#1, #2\)/,
   );
+});
+
+// The Topiary runner over a fake alice that answers with the contract's fixtures.
+const alice = (states: Record<string, string>) => {
+  const fake = fakeAlice(states);
+  return { runner: topiaryRunner({ cwd: tmpdir(), cli: fake.cli }), calls: fake.calls };
+};
+const SHA = "4f1c2e9a7b3d5e6f80912a3b4c5d6e7f8091a2b3";
+
+test("a task the runner reports merged counts, and the runner is asked only about tasks no PR names", () => {
+  const root = files();
+  const { runner, calls } = alice({ "gh-412/t2": "done" });
+  const d = decide(root, issue(), [pr(1, "gh-412/t1: mutation")], runner);
+  assert.equal(d.kind, "done");
+  if (d.kind !== "done") return;
+  assert.deepEqual(d.merges, [{ key: "gh-412/t2", sha: SHA }]);
+  assert.deepEqual(calls(), ["show --key gh-412/t2 --json"]);
+  assert.match(closingComment(d, ""), /^Every task has merged \(#1, `gh-412\/t2` in 4f1c2e9\)\./);
+  assert.deepEqual(decide(root, issue(), [pr(1, "gh-412/t1")], alice({ "gh-412/t2": "running" }).runner), {
+    kind: "waiting",
+    left: ["t2"],
+  });
+});
+
+test("a local board's merges finish an issue no PR refers to, trivial or designed", () => {
+  const { runner } = alice({ "gh-412/t1": "done", "gh-412/t2": "done" });
+  assert.deepEqual(decide(repo({}), issue(), [], runner), {
+    kind: "done",
+    afterDeploy: [],
+    changes: [],
+    merges: [{ key: "gh-412/t1", sha: SHA }],
+  });
+  assert.equal(decide(files(), issue(), [], runner).kind, "done");
+  assert.equal(decide(files(), issue(), [], alice({}).runner).kind, "skip");
+});
+
+test("a sweep with a runner finishes a handed-out issue whose tasks merged on a local board", () => {
+  const { root, git, origin, calls, tracker } = project(SPEC.replace(/- AC3 \(after deploy\).*\n/, ""));
+  (tracker as any).openIssues = (state: string) => (state === "ready-for-agent" ? [issue()] : []);
+  (tracker as any).mergedChangesFor = () => {
+    throw new Error("a runner-only issue doesn't search for PRs");
+  };
+  const { runner } = alice({ "gh-412/t1": "done", "gh-412/t2": "done" });
+  taskMerged(root, tracker, [], { runner, sweep: true });
+  assert.match(git(origin, "show", "main:docs/specs/orders/bulk-archive.md"), /^status: built$/m);
+  assert.match(calls[0], /^comment Every task has merged \(`gh-412\/t1` in 4f1c2e9, `gh-412\/t2` in 4f1c2e9\)\./);
+  assert.equal(calls.at(-1), "close");
+});
+
+test("a runner that doesn't answer is asked once, and PRs still decide", () => {
+  const { root, calls, tracker } = project();
+  (tracker as any).mergedChangesFor = () => [];
+  const { runner, calls: asked } = alice({ "gh-412/t2": "down" });
+  (tracker as any).openIssues = () => [issue({ number: 500 }), issue({ number: 501 })];
+  taskMerged(root, tracker, [pr(1, "gh-412/t1")], { runner, sweep: true, viaPr: true });
+  assert.deepEqual(asked(), ["show --key gh-412/t2 --json"]);
+  assert.deepEqual(calls, []);
 });

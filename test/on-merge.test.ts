@@ -43,7 +43,11 @@ function merge(labels: string[], earlier = false) {
     },
     comment: () => calls.push("comment"),
   } as unknown as Tracker;
-  const runner: Runner = { name: "fake", createTask: (t) => (calls.push(`task ${t.key}`), t.key) };
+  const runner: Runner = {
+    name: "fake",
+    createTask: (t) => (calls.push(`task ${t.key}`), t.key),
+    taskState: () => null,
+  };
   // `earlier`: the spec merged before this push's range, as when its own run was cancelled.
   onMerge(root, tracker, runner, earlier ? git(root, "rev-parse", "HEAD") : base, "HEAD");
   return calls;

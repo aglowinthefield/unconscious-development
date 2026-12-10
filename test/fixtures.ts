@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -79,6 +79,37 @@ none
 - [ ] t2: Add selection and the archive button to the orders list.
       Criteria: AC1. after: t1
 `;
+
+export const CONTRACT_FIXTURES = join(import.meta.dirname, "../docs/contract/fixtures");
+
+// A fake `alice`, Topiary's CLI, answering `show --key KEY --json` the way the real one does. A key
+// mapped to a fixture name ("done", "running") gets docs/contract/fixtures/task-state.valid.<name>.json
+// with the key swapped in; one mapped to "down" fails like a stopped server; any other key gets
+// Topiary's 404. `calls()` lists each call's arguments.
+export function fakeAlice(states: Record<string, string>) {
+  const dir = mkdtempSync(join(tmpdir(), "ud-alice-"));
+  const cli = join(dir, "alice");
+  const log = join(dir, "calls");
+  const cases = Object.entries(states).map(([key, name]) =>
+    name === "down"
+      ? `  '${key}') echo 'topiary: Cannot reach Topiary at http://127.0.0.1:7787: fetch failed' >&2; exit 1 ;;`
+      : `  '${key}') sed 's#"key": "[^"]*"#"key": "'"$3"'"#' '${join(CONTRACT_FIXTURES, `task-state.valid.${name}.json`)}' ;;`,
+  );
+  writeFileSync(
+    cli,
+    [
+      "#!/bin/sh",
+      `echo "$*" >> '${log}'`,
+      'case "$3" in',
+      ...cases,
+      `  *) echo "topiary: Topiary 404: No card on this board has the key \\"$3\\"" >&2; exit 1 ;;`,
+      "esac",
+      "",
+    ].join("\n"),
+  );
+  chmodSync(cli, 0o755);
+  return { cli, calls: () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []) };
+}
 
 export function repo(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), "ud-"));
