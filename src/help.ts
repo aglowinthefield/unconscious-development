@@ -214,6 +214,21 @@ export const COMMANDS: Command[] = [
     env: ["UD_HARNESS"],
   },
   {
+    name: "verdict",
+    group: "Cast on demand",
+    args: "--worktree PATH --base REF --task FILE",
+    summary: "the Shadow reviews a worktree against a Task, as a Verdict",
+    details:
+      "An external reviewer for a runner such as Topiary. Reads the Task (docs/contract/task.schema.json) and the Persona its body names, as that Persona is at REF. Runs the Shadow headless in PATH against the Task's criteria and the Persona's invariants. The change is the working tree against its merge base with REF, so uncommitted and untracked work counts. A criterion marked after deploy gets after-deploy without a review.\nCriteria the Shadow marks needs-run go to a Trickster when the harness has one: pi always does, and Claude Code does once enable --harness claude has installed it. Otherwise they stay needs-run and the verdict is needs_human.\nPrints one Verdict (docs/contract/verdict.schema.json) on stdout and exits 0. The overall verdict follows from the criteria and findings, by the contract's rules. The agents can't push from PATH. If either changes a file, HEAD or the branch there, it prints no Verdict and exits 1, naming what changed. Any other failure exits non-zero with the reason on stderr.",
+    options: [
+      ["--worktree PATH", "the checkout holding the change"],
+      ["--base REF", "what the change is reviewed against, such as origin/main"],
+      ["--task FILE", "the Task, as contract JSON"],
+    ],
+    examples: [["unconscious verdict --worktree . --base origin/main --task task.json", "print the Verdict"]],
+    env: ["UD_HARNESS"],
+  },
+  {
     name: "propose",
     group: "Cast on demand",
     args: "PROJECT|all",

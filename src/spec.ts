@@ -154,10 +154,11 @@ export interface Persona {
   invariants: string[];
 }
 
-export function readPersona(root: string, domain: string): Persona | null {
+// `text` is the Persona as it is somewhere else, such as at a review's base.
+export function readPersona(root: string, domain: string, text?: string): Persona | null {
   const path = join(root, "docs/personas", `${domain}.md`);
-  if (!existsSync(path)) return null;
-  const doc = parseDoc(readFileSync(path, "utf8"));
+  if (text === undefined && !existsSync(path)) return null;
+  const doc = parseDoc(text ?? readFileSync(path, "utf8"));
   const rows = tableRows(section(doc, "Invariants")?.body ?? "");
   return {
     path,

@@ -13,7 +13,7 @@ import {
 import { taskFromIssue, tasksFromPlan } from "../src/tasks.ts";
 import type { Issue } from "../src/tracker/tracker.ts";
 import { PERSONA, PLAN, SPEC, repo } from "./fixtures.ts";
-import { validate } from "./json-schema.ts";
+import { validate } from "../src/json-schema.ts";
 
 const taskSchema = new URL("../docs/contract/task.schema.json", import.meta.url).pathname;
 
